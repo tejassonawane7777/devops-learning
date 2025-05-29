@@ -1,0 +1,273 @@
+# DALab Microservices API Implementation Tasks
+
+## I. `da-discovery` Microservice (Existing)
+
+- [ ] **Analyze `DiscoveryJobController.java` and related DTOs/Services:**
+  - [x] Understand `com.dalab.discovery.client.rest.dto.CreateJobRequest` DTO.
+  - [x] Assess current `jobService.createJob()` and `jobService.executeJob()` for adaptability for `POST /discovery/scans`.
+- [x] **Implement `POST /discovery/scans` endpoint:**
+  - [x] Create `DiscoveryScanRequest.java` DTO matching API doc.
+  - [x] Add `@PostMapping("/scans")` to `DiscoveryJobController.java` (or new controller).
+  - [x] Implement logic to accept DTO, create/execute job, return 202.
+- [x] **Adapt/Verify `GET /discovery/scans` and `GET /discovery/scans/{scanId}`:**
+  - [x] Align existing `GET /jobs` and `GET /jobs/{jobId}` with API doc specs.
+- [x] **Implement Configuration APIs (New `DiscoveryConfigController.java` suggested):**
+  - [x] `@RequestMapping("/api/v1/discovery/config")`
+  - [x] `GET /global` & `PUT /global` for global config.
+    - [x] Define DTOs.
+    - [x] Implement service logic.
+  - [x] `GET /connections/{connectionId}/config` & `PUT /connections/{connectionId}/config` for connection-specific config.
+    - [x] Define DTOs.
+    - [x] Implement service logic.
+- [x] **Implement Statistics API (New `DiscoveryStatsController.java` or existing):**
+  - [x] `GET /discovery/stats`.
+    - [x] Define DTO.
+    - [x] Implement service logic.
+- [x] **Add RBAC:**
+  - [x] Apply Spring Security annotations (`@PreAuthorize("hasRole('ADMIN')")` or similar) to all relevant endpoints.
+  - [x] Update security configurations if needed.
+- [x] **Unit/Integration Tests:**
+  - [x] Write tests for all new/modified APIs and services.
+
+## II. New Microservice Project Setup (Gradle Template Task - Repeat for each new service)
+
+- [x] **Project Setup for `da-policyengine`:**
+  - [x] Create directory `da-policyengine`.
+  - [x] Initialize Gradle project (Spring Boot, Kotlin).
+  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, EasyRules etc.).
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`.
+  - [x] Create main application class `DaPolicyEngineApplication.kt`.
+  - [x] Create `application.properties`.
+- [x] **Project Setup for `da-reporting`:**
+  - [x] Create directory `da-reporting`.
+  - [x] Initialize Gradle project (Spring Boot, Java).
+  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, Mail, Slack etc.).
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`.
+  - [x] Create main application class `DaReportingApplication.java`.
+  - [x] Create `application.properties`.
+- [ ] **Project Setup for `[SERVICE_NAME]`:**
+  - [ ] Create directory `[SERVICE_NAME]`.
+  - [ ] Initialize Gradle project (Spring Boot, Java).
+  - [ ] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.).
+  - [ ] Configure `build.gradle.kts`, `settings.gradle.kts`.
+- [ ] **Define DTOs for `[SERVICE_NAME]`**.
+- [ ] **Create API Controllers for `[SERVICE_NAME]`**.
+- [ ] **Implement Service Layer for `[SERVICE_NAME]`**.
+- [ ] **Implement Kafka Producers/Consumers for `[SERVICE_NAME]` (if applicable)**.
+  - [ ] Define/Use Protobuf schemas and generate Java classes.
+- [ ] **Database Interaction for `[SERVICE_NAME]` (if applicable)**.
+  - [ ] Define JPA Entities.
+  - [ ] Create Spring Data JPA Repositories.
+- [ ] **Security (RBAC) for `[SERVICE_NAME]`**.
+- [ ] **Configuration (`application.properties/yml`) for `[SERVICE_NAME]`**.
+- [ ] **API Documentation (OpenAPI) for `[SERVICE_NAME]`**.
+- [ ] **Unit/Integration Tests for `[SERVICE_NAME]`**.
+- [ ] **Dockerfile for `[SERVICE_NAME]`**.
+
+## III. Shared `da-protos` Project Setup
+- [x] Create `da-protos/build.gradle.kts` with `java-library` and `com.google.protobuf` plugins.
+- [x] Add dependencies for `protobuf-java`, `protobuf-java-util`, and `javax.annotation-api`.
+- [x] Configure protobuf plugin for `protoc` artifact and generated Java source output.
+- [x] Ensure `da-protos` is included in the main `settings.gradle.kts`.
+- [x] Create initial `common.proto` in `da-protos/src/main/proto/com/dalab/common/proto` with generic messages (e.g., `GenericEvent`, `PageInfo`).
+
+## IV. Specific New Microservices API Implementation
+
+### (A) Central Catalog Service (`da-catalog`)
+- [x] Project Setup (as per template II for `da-catalog`)
+  - [x] Create directory `da-catalog` (Assumed)
+  - [x] Initialize Gradle project (Spring Boot, Java) (Core files created)
+  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.) (In build.gradle.kts)
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts` (Initial setup done)
+- [x] Implement API: `GET /assets`
+- [x] Implement API: `POST /assets` (Admin/System)
+- [x] Implement API: `GET /assets/{assetId}`
+- [x] Implement API: `PUT /assets/{assetId}/metadata/business` (Authorized Roles)
+- [x] Implement API: `GET /assets/{assetId}/lineage`
+- [x] Implement API: `GET /assets/{assetId}/labels`
+- [x] Implement API: `POST /assets/{assetId}/labels` (Authorized Roles)
+- [x] Implement API: `DELETE /assets/{assetId}/labels/{labelName}` (Authorized Roles)
+- [x] Implement API: `GET /taxonomy/labels`
+- [x] Implement API: `POST /taxonomy/labels` (Admin/PolicyManager Role)
+- [x] Implement API: `GET /taxonomy/labels/{labelIdOrName}`
+- [x] Implement API: `PUT /taxonomy/labels/{labelIdOrName}`
+
+### (B) Policy Engine Service (`da-policyengine`)
+- [x] Project Setup (as per template II for `da-policyengine`)
+- [x] Implement API: `GET /policies`
+- [x] Implement API: `POST /policies` (Admin/PolicyManager Role)
+- [x] Implement API: `GET /policies/{policyId}`
+- [x] Implement API: `PUT /policies/{policyId}` (Admin/PolicyManager Role)
+- [x] Implement API: `DELETE /policies/{policyId}` (Admin/PolicyManager Role)
+- [x] Implement API: `POST /policies/{policyId}/evaluations` (System Trigger)
+- [x] Implement API: `GET /policies/evaluations` (Admin/Auditor Role)
+- [x] Implement API: `GET /policies/evaluations/{evaluationId}` (Admin/Auditor Role)
+- [x] Define JPA Entities for Policy, PolicyRule, PolicyEvaluation.
+- [x] Create Spring Data JPA Repositories.
+- [x] Implement Service Layer for policy management and evaluation (using Easy Rules).
+- [x] Implement Kafka Consumer for asset change events (triggers policy re-evaluation).
+- [x] Implement Kafka Producer for policy action events (e.g., notify, auto-label).
+- [x] Security (RBAC).
+- [x] API Documentation (OpenAPI).
+- [ ] Unit/Integration Tests.
+- [x] Dockerfile.
+
+### (C) Reporting & Notification Service (`da-reporting`)
+- [x] Project Setup (as per template II for `da-reporting`)
+- [x] Implement API: `GET /reports/{reportType}` (e.g., cost-optimization, compliance) - Covered by /definitions & /reports/key/
+- [x] Implement API: `POST /reports/{reportType}/generate` (Admin/System Trigger) - Covered by /reports/key/{reportKey}/generate & /reports/id/{id}/generate
+- [x] Implement API: `GET /reports/jobs/{jobId}` (Report generation job status) - Covered by /reports/jobs/{generatedReportId}
+- [x] Implement API: `GET /notifications/preferences` - Covered by /preferences/my and /preferences/user/{userId}
+- [x] Implement API: `PUT /notifications/preferences` - Covered by POST /preferences (upsert logic)
+- [x] Implement API: `POST /notifications/test` (User tests their notification setup)
+- [x] Define JPA Entities for internal report data storage & user notification preferences.
+- [x] Create Spring Data JPA Repositories.
+- [x] Implement Service Layer for report generation, data aggregation from events/APIs. (Core structure and async placeholder done)
+- [x] Implement NotificationService (Email, Slack). (Core structure and providers done)
+- [x] Implement Kafka Consumers for relevant events (PolicyAction, Discovery, etc.). (PolicyAction consumer done)
+- [x] Security (RBAC). (Annotations added, config pending) -> (Annotations and basic config done)
+- [x] API Documentation (OpenAPI). (Config pending) -> (Basic config done)
+- [ ] Unit/Integration Tests.
+- [x] Dockerfile.
+
+### (D) SmartLabel (AutoLabel) Service (`da-autolabel`)
+- [x] **Project Setup (as per template II for `da-autolabel`)**
+  - [x] Create directory `da-autolabel`.
+  - [x] Initialize Gradle project (Spring Boot, Java).
+  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.).
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`.
+  - [x] Create main application class `DaAutolabelApplication.java`.
+  - [x] Create `application.properties`.
+- [x] Implement API: `PUT /labeling/config/ml`
+- [x] Implement API: `GET /labeling/config/ml` (Covered by the above controller)
+- [x] Implement API: `POST /labeling/jobs` (Trigger auto-labeling for assets)
+- [x] Implement API: `GET /labeling/jobs/{jobId}` (Job status - Covered by the above controller)
+- [x] Implement API: `GET /labeling/jobs` (List jobs)
+- [x] Implement API: `POST /labeling/feedback`
+- [x] **Define JPA Entities for Job State & Feedback:**
+  - [x] `LabelingJobEntity` (for persistent job store, if replacing in-memory)
+  - [x] `LabelingFeedbackEntity`
+- [x] **Create Spring Data JPA Repositories for these entities.** (Covered by above)
+- [x] **Refactor `InMemoryLabelingJobServiceImpl` to use JPA (rename to `LabelingJobServiceImpl`).** (Covered by above)
+- [x] **Implement LLM client abstraction (`ILLMClient` interface, mock/basic implementations).**
+- [x] **Integrate `ILLMClient` into `LabelingJobServiceImpl` (via `ILLMIntegrationService`).**
+- [x] **Security (RBAC):**
+  - [x] Review existing `@PreAuthorize` annotations for all endpoints.
+- [x] **API Documentation (OpenAPI):**
+  - [x] Configure Springdoc OpenAPI for the service.
+- [ ] **Unit/Integration Tests:**
+  - [x] Write tests for `LabelingConfigController` and `IMLConfigService`.
+  - [ ] Write tests for `LabelingJobController` and `ILabelingJobService` (mocking dependencies).
+- [x] **Dockerfile for `da-autolabel`**.
+
+### (E) SmartArchive (AutoArchival) Service (`da-autoarchival`)
+- [x] **Project Setup (as per template II for `da-autoarchival`)**
+  - [x] Create directory `da-autoarchival`.
+  - [x] Initialize Gradle project (Spring Boot, Java).
+  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.).
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`.
+  - [x] Create main application class `DaAutoarchivalApplication.java`.
+  - [x] Create `application.properties`.
+- [x] Implement API: `PUT /archival/config` (Archival policy config)
+- [x] Implement API: `GET /archival/config`
+- [x] Implement API: `POST /archival/tasks` (Trigger archival for assets)
+- [x] Implement API: `GET /archival/tasks/{taskId}` (Task status)
+- [x] Implement API: `GET /archival/tasks` (List tasks)
+- [x] Implement API: `POST /archival/tasks/{taskId}/approve` (Manual approval, if needed by policy)
+- [x] Implement API: `POST /archival/tasks/{taskId}/reject` (Manual rejection)
+- [x] Implement API: `POST /archival/tasks/{taskId}/restore` (Trigger restore of archived data)
+- [x] Define JPA Entities for Task State, Archival Policy/Rules.
+- [x] Create Spring Data JPA Repositories.
+- [x] Implement Service Layer for managing archival tasks and policies (using JPA).
+- [x] Implement Kafka Consumer for policy events or asset change events.
+- [ ] Implement interaction with actual archival storage (e.g., S3 Glacier, Azure Blob Archive).
+- [x] Security (RBAC).
+- [x] API Documentation (OpenAPI).
+- [x] Unit/Integration Tests.
+- [x] Dockerfile.
+
+### (F) SmartDelete (AutoDelete) Service (`da-autodelete`)
+- [x] **Project Setup (as per template II for `da-autodelete`)**
+  - [x] Create directory `da-autodelete`.
+  - [x] Initialize Gradle project (Spring Boot, Java).
+  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.).
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`.
+  - [x] Create main application class `DaAutodeleteApplication.java`.
+  - [x] Create `application.properties`.
+- [x] Implement API: `PUT /deletion/config` (Deletion policy config)
+- [x] Implement API: `GET /deletion/config`
+- [x] Implement API: `POST /deletion/tasks` (Trigger deletion for assets)
+- [x] Implement API: `GET /deletion/tasks/{taskId}` (Task status)
+- [x] Implement API: `GET /deletion/tasks` (List tasks)
+- [x] Implement API: `POST /deletion/tasks/{taskId}/approve` (Manual approval, if policy requires)
+- [x] Implement API: `POST /deletion/tasks/{taskId}/reject`
+- [x] Define JPA Entities for Task State, Deletion Policy/Rules.
+- [x] Create Spring Data JPA Repositories.
+- [x] Implement Service Layer for managing deletion tasks and policies.
+- [ ] Implement interaction with actual data sources for deletion (critical operation!).
+- [x] Security (RBAC).
+- [x] API Documentation (OpenAPI).
+- [ ] Unit/Integration Tests.
+- [x] Dockerfile.
+
+### (G) SmartCompliance (AutoCompliance) Service (`da-autocompliance`)
+- [x] **Project Setup (as per template II for `da-autocompliance`)**
+  - [x] Create directory `da-autocompliance`.
+  - [x] Initialize Gradle project (Spring Boot, Java).
+  - [x] Add common dependencies.
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`.
+  - [x] Create main application class `DaAutocomplianceApplication.java`.
+  - [x] Create `application.properties`.
+- [x] Implement API: `GET /compliance/reports` (List available compliance report types/definitions)
+- [x] Implement API: `POST /compliance/reports/{reportType}/generate` (Trigger generation of a specific report)
+- [x] Implement API: `GET /compliance/reports/jobs/{jobId}` (Status of a generation job)
+- [x] Implement API: `GET /compliance/reports/results/{reportId}` (Retrieve a generated report)
+- [x] Implement API: `GET /compliance/assets/{assetId}/status` (Compliance status for a specific asset)
+- [x] Implement API: `GET /compliance/controls` (List available compliance controls/checks)
+- [x] Implement API: `POST /compliance/controls/{controlId}/evaluate` (Trigger evaluation of a specific control against relevant assets)
+- [x] Define JPA Entities for Report Definitions, Report Instances, Compliance Check Results etc.
+- [x] Create Spring Data JPA Repositories.
+- [x] Implement Service Layer for report generation and compliance evaluation.
+- [ ] Implement Kafka Consumer for policy/asset events relevant to compliance.
+- [x] Security (RBAC).
+- [x] API Documentation (OpenAPI).
+- [x] Unit/Integration Tests.
+- [x] Dockerfile.
+
+### (H) Administration Service (`da-admin-service`)
+- [x] **Project Setup**
+  - [x] Create directory `da-admin-service`.
+  - [x] Initialize Gradle project (Spring Boot, Java).
+  - [x] Add common dependencies (Web, Data JPA, OpenFeign, Kafka, Security, Test, etc.).
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`.
+  - [x] Create main application class `DaAdminServiceApplication.java` (with OpenAPI, Feign, MethodSecurity).
+  - [x] Create `application.properties`.
+- [x] Implement API: `GET /admin/job-statuses` (Aggregated from other services via Feign)
+  - [x] Define DTOs (`JobStatusDTO`, `AggregatedJobStatusDTO`).
+  - [x] Create Feign client interfaces for other services' job status endpoints.
+  - [x] Implement `JobStatusController` and `IJobStatusService`.
+- [x] Implement API: `GET /admin/config/services`, `GET /admin/config/services/{serviceId}`, `PUT /admin/config/services/{serviceId}`
+  - [x] Define DTO (`ServiceConfigDTO`).
+  - [x] Define JPA Entity (`ServiceConfigEntity`).
+  - [x] Create Spring Data JPA Repository (`ServiceConfigRepository`).
+  - [x] Create Mapper (`ServiceConfigMapper`).
+  - [x] Implement `ServiceConfigController` and `IServiceConfigService`.
+- [x] Implement API: `GET /admin/users`, `POST /admin/users`, `GET /admin/users/{userId}`, `PUT /admin/users/{userId}`, `DELETE /admin/users/{userId}`
+  - [x] Define DTO (`UserDTO`).
+  - [x] Define JPA Entity (`UserEntity`) - OR - Integrate with Keycloak Admin Client for user management. (Keycloak Integration Chosen)
+  - [x] Create Spring Data JPA Repository (`UserRepository`) - if using local entities. (Not Applicable)
+  - [x] Create Mapper (`UserMapper`).
+  - [x] Implement `UserController` and `IUserService` (using Keycloak Admin Client).
+- [x] Implement API: `GET /admin/roles`
+  - [x] Define DTO (`RoleDTO`).
+  - [x] Implement `RoleController` and `IRoleService` (likely interacts with Keycloak).
+- [x] Implement API: `GET /admin/cloud-connections`, `POST /admin/cloud-connections`, `GET /admin/cloud-connections/{connectionId}`, `PUT /admin/cloud-connections/{connectionId}`, `DELETE /admin/cloud-connections/{connectionId}`, `POST /admin/cloud-connections/{connectionId}/test`
+  - [x] Define DTO (`CloudConnectionDTO`, `CloudConnectionTestResultDTO`).
+  - [x] Define JPA Entity (`CloudConnectionEntity`) with secure credential handling.
+  - [x] Create Spring Data JPA Repository (`CloudConnectionRepository`).
+  - [x] Create Mapper (`CloudConnectionMapper`).
+  - [x] Implement `CloudConnectionController` and `ICloudConnectionService`.
+- [x] Security (RBAC).
+- [x] API Documentation (OpenAPI).
+- [x] Unit/Integration Tests.
+- [x] Dockerfile.

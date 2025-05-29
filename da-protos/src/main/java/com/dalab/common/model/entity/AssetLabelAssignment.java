@@ -1,0 +1,211 @@
+package com.dalab.common.model.entity;
+
+import jakarta.persistence.*;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * DALab Asset Label Assignment Entity
+ * 
+ * Join table for the many-to-many relationship between assets and labels.
+ * Records which labels are applied to which assets, including metadata about the assignment.
+ * 
+ * @author DALab Team
+ * @version 1.0
+ * @since 1.0
+ */
+@Entity
+@Table(name = "dalab_asset_label_assignments", schema = "dalab_common",
+       indexes = {
+           @Index(name = "idx_assignment_asset_id", columnList = "assetId"),
+           @Index(name = "idx_assignment_label_id", columnList = "labelId"),
+           @Index(name = "idx_assignment_assigned_by", columnList = "assignedByUserId"),
+           @Index(name = "idx_assignment_source", columnList = "source")
+       },
+       uniqueConstraints = {
+           @UniqueConstraint(name = "uk_asset_label", columnNames = {"assetId", "labelId"})
+       })
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
+@Builder
+@IdClass(AssetLabelAssignmentId.class)
+public class AssetLabelAssignment {
+
+    /**
+     * Identifier of the asset being labeled
+     */
+    @Id
+    @NotNull(message = "Asset ID is required")
+    @Column(name = "asset_id", columnDefinition = "UUID")
+    private UUID assetId;
+
+    /**
+     * Identifier of the label being applied
+     */
+    @Id
+    @NotNull(message = "Label ID is required")
+    @Column(name = "label_id", columnDefinition = "UUID")
+    private UUID labelId;
+
+    /**
+     * User who assigned this label. Nullable if assigned by system/automation.
+     */
+    @Column(name = "assigned_by_user_id", columnDefinition = "UUID")
+    private UUID assignedByUserId;
+
+    /**
+     * Timestamp when the label was assigned
+     */
+    @Column(name = "assigned_ts", nullable = false, updatable = false)
+    private Instant assignedTs;
+
+    /**
+     * Confidence score if the label was suggested by an ML model (0.0 to 1.0)
+     */
+    @DecimalMin(value = "0.0", message = "Confidence score must be between 0.0 and 1.0")
+    @DecimalMax(value = "1.0", message = "Confidence score must be between 0.0 and 1.0")
+    @Column(name = "confidence_score", precision = 3, scale = 2)
+    private Double confidenceScore;
+
+    /**
+     * Source of the assignment (e.g., 'USER', 'SMART_LABEL_RULE', 'SMART_LABEL_ML')
+     */
+    @Size(max = 50, message = "Source cannot exceed 50 characters")
+    @Column(name = "source", length = 50)
+    private String source;
+
+    /**
+     * Constructor with required fields
+     * 
+     * @param assetId the asset ID
+     * @param labelId the label ID
+     * @param source the source of the assignment
+     */
+    public AssetLabelAssignment(UUID assetId, UUID labelId, String source) {
+        this.assetId = assetId;
+        this.labelId = labelId;
+        this.source = source;
+    }
+
+    /**
+     * Constructor with required fields and user
+     * 
+     * @param assetId the asset ID
+     * @param labelId the label ID
+     * @param source the source of the assignment
+     * @param assignedByUserId the user who assigned the label
+     */
+    public AssetLabelAssignment(UUID assetId, UUID labelId, String source, UUID assignedByUserId) {
+        this(assetId, labelId, source);
+        this.assignedByUserId = assignedByUserId;
+    }
+
+    /**
+     * Constructor with confidence score for ML assignments
+     * 
+     * @param assetId the asset ID
+     * @param labelId the label ID
+     * @param source the source of the assignment
+     * @param confidenceScore the confidence score
+     */
+    public AssetLabelAssignment(UUID assetId, UUID labelId, String source, Double confidenceScore) {
+        this(assetId, labelId, source);
+        this.confidenceScore = confidenceScore;
+    }
+
+    /**
+     * JPA lifecycle callback to set assignment timestamp
+     */
+    @PrePersist
+    protected void onCreate() {
+        if (this.assignedTs == null) {
+            this.assignedTs = Instant.now();
+        }
+        if (this.source == null) {
+            this.source = "SYSTEM";
+        }
+    }
+
+    /**
+     * Check if this assignment was made by a user
+     * 
+     * @return true if assigned by a user, false otherwise
+     */
+    public boolean isUserAssigned() {
+        return "USER".equals(source);
+    }
+
+    /**
+     * Check if this assignment was made by ML
+     * 
+     * @return true if assigned by ML, false otherwise
+     */
+    public boolean isMlAssigned() {
+        return "SMART_LABEL_ML".equals(source);
+    }
+
+    /**
+     * Check if this assignment was made by a rule
+     * 
+     * @return true if assigned by a rule, false otherwise
+     */
+    public boolean isRuleAssigned() {
+        return "SMART_LABEL_RULE".equals(source);
+    }
+
+    /**
+     * Check if this assignment was made by the system
+     * 
+     * @return true if assigned by system, false otherwise
+     */
+    public boolean isSystemAssigned() {
+        return "SYSTEM".equals(source);
+    }
+
+    /**
+     * Check if this assignment has a confidence score
+     * 
+     * @return true if confidence score is present, false otherwise
+     */
+    public boolean hasConfidenceScore() {
+        return confidenceScore != null;
+    }
+
+    /**
+     * Check if the confidence score is above a threshold
+     * 
+     * @param threshold the threshold to check against
+     * @return true if confidence score is above threshold, false otherwise
+     */
+    public boolean isConfidenceAbove(double threshold) {
+        return hasConfidenceScore() && confidenceScore > threshold;
+    }
+
+    /**
+     * Check if this is a high-confidence assignment (>= 0.8)
+     * 
+     * @return true if high confidence, false otherwise
+     */
+    public boolean isHighConfidence() {
+        return isConfidenceAbove(0.8);
+    }
+
+    /**
+     * Check if this is a low-confidence assignment (< 0.5)
+     * 
+     * @return true if low confidence, false otherwise
+     */
+    public boolean isLowConfidence() {
+        return hasConfidenceScore() && confidenceScore < 0.5;
+    }
+} 

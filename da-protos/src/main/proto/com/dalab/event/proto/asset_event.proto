@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package com.dalab.event.proto;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/struct.proto";
+import "com/dalab/common/common_model.proto"; // Assuming this path is correct relative to proto root
+
+option java_package = "com.dalab.event.proto";
+option java_outer_classname = "EventProtos";
+option java_multiple_files = true;
+
+// Enum defining the types of changes that can occur to an asset.
+enum AssetChangeType {
+  ASSET_CHANGE_TYPE_UNSPECIFIED = 0;
+  ASSET_CREATED = 1;                 // A new asset was registered in the catalog.
+  ASSET_UPDATED = 2;                 // Existing asset metadata or properties were updated.
+  ASSET_DELETED = 3;                 // An asset was removed from the catalog.
+  ASSET_TAGS_CHANGED = 4;            // Tags/Labels associated with the asset were modified.
+  ASSET_OWNERSHIP_CHANGED = 5;       // Ownership of the asset was changed.
+  ASSET_LINEAGE_UPDATED = 6;         // Asset lineage information was updated.
+  ASSET_SCHEMA_UPDATED = 7;          // The schema of the asset was updated (for structured assets).
+}
+
+// Event published when an asset undergoes a significant change.
+message AssetChangeEvent {
+  com.dalab.common.UUIDValue asset_id = 1;
+  AssetChangeType change_type = 2;
+  google.protobuf.Timestamp event_timestamp = 3;
+  string source_service = 4;
+  map<string, string> additional_details = 5;
+  string user_id = 6;
+  string trace_id = 7;
+}
+
+// Policy Action Event, moved from event_model.proto
+message PolicyActionEvent {
+  com.dalab.common.UUIDValue policy_id = 1;
+  com.dalab.common.UUIDValue asset_id = 2;
+  string action_type = 3;
+  google.protobuf.Timestamp event_timestamp = 4;
+  map<string, google.protobuf.Value> action_parameters = 5;
+  com.dalab.common.UUIDValue evaluation_id = 6;
+  string triggered_by_event_id = 7;
+  string trace_id = 8;
+}
+
+// Kafka Topics:
+// For AssetChangeEvent: dalab.event.asset.change (example)
+// For PolicyActionEvent: dalab.event.policy.action (example) 

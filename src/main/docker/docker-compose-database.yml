@@ -1,0 +1,132 @@
+version: '3.8'
+
+services:
+  dalab-postgresql:
+    image: postgres:15.4
+    container_name: dalab-postgresql
+    restart: unless-stopped
+    volumes:
+      - dalab-postgresql-data:/var/lib/postgresql/data
+      - ./database/init-scripts:/docker-entrypoint-initdb.d
+      - ./database/backups:/opt/postgresql/backups
+    environment:
+      # Main database configuration
+      - POSTGRES_DB=dalab_db
+      - POSTGRES_USER=dalab_admin
+      - POSTGRES_PASSWORD=dalab_secure_password_2024
+      
+      # Performance tuning
+      - POSTGRES_INITDB_ARGS=--data-checksums --encoding=UTF8 --locale=en_US.UTF-8
+      
+      # Connection settings
+      - POSTGRES_MAX_CONNECTIONS=200
+      - POSTGRES_SHARED_BUFFERS=512MB
+      - POSTGRES_EFFECTIVE_CACHE_SIZE=1536MB
+      - POSTGRES_MAINTENANCE_WORK_MEM=128MB
+      - POSTGRES_WORK_MEM=8MB
+      - POSTGRES_WAL_BUFFERS=16MB
+      - POSTGRES_CHECKPOINT_COMPLETION_TARGET=0.9
+      - POSTGRES_DEFAULT_STATISTICS_TARGET=100
+      
+      # Logging configuration
+      - POSTGRES_LOG_STATEMENT=ddl
+      - POSTGRES_LOG_MIN_DURATION_STATEMENT=1000
+      - POSTGRES_LOG_CONNECTIONS=on
+      - POSTGRES_LOG_DISCONNECTIONS=on
+      - POSTGRES_LOG_LINE_PREFIX=%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h
+      
+    ports:
+      - "5432:5432"
+    
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dalab_admin -d dalab_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    
+    command: 
+      - "postgres"
+      # Connection settings
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "effective_cache_size=1536MB"
+      - "-c"
+      - "maintenance_work_mem=128MB"
+      - "-c"
+      - "work_mem=8MB"
+      - "-c"
+      - "wal_buffers=16MB"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "default_statistics_target=100"
+      # Logging settings
+      - "-c"
+      - "log_statement=ddl"
+      - "-c"
+      - "log_min_duration_statement=1000"
+      - "-c"
+      - "log_connections=on"
+      - "-c"
+      - "log_disconnections=on"
+      - "-c"
+      - "log_line_prefix=%t [%p]: [%l-1] user=%u,db=%d,app=%a,client=%h "
+      # Performance settings
+      - "-c"
+      - "random_page_cost=1.1"
+      - "-c"
+      - "effective_io_concurrency=200"
+      - "-c"
+      - "max_worker_processes=8"
+      - "-c"
+      - "max_parallel_workers_per_gather=4"
+      - "-c"
+      - "max_parallel_workers=8"
+      # Extensions
+      - "-c"
+      - "shared_preload_libraries=pg_stat_statements"
+      - "-c"
+      - "pg_stat_statements.track=all"
+      - "-c"
+      - "pg_stat_statements.max=10000"
+    
+    networks:
+      - dalab-network
+
+  # Optional: PgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:7.8
+    container_name: dalab-pgadmin
+    restart: unless-stopped
+    environment:
+      - PGADMIN_DEFAULT_EMAIL=admin@dalab.com
+      - PGADMIN_DEFAULT_PASSWORD=dalab_pgadmin_2024
+      - PGADMIN_CONFIG_SERVER_MODE=False
+      - PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED=False
+    ports:
+      - "5050:80"
+    volumes:
+      - dalab-pgadmin-data:/var/lib/pgadmin
+      - ./database/pgadmin/servers.json:/pgadmin4/servers.json
+    depends_on:
+      dalab-postgresql:
+        condition: service_healthy
+    networks:
+      - dalab-network
+
+volumes:
+  dalab-postgresql-data:
+    driver: local
+    name: dalab-postgresql-data
+  dalab-pgadmin-data:
+    driver: local
+    name: dalab-pgadmin-data
+
+networks:
+  dalab-network:
+    driver: bridge
+    name: dalab-network 
