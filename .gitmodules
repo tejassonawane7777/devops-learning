@@ -1,0 +1,6 @@
+[submodule "da-discovery"]
+	path = da-discovery
+	url = https://github.com/AI-Automation-Labs/auto-label.git
+[submodule "new-ui"]
+	path = new-ui
+	url = https://github.com/Data-Automation-Lab/ui.git
