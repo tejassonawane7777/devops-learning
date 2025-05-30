@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.util.List;
+import java.util.Map;
 
 @FeignClient(name = "da-catalog", path = "/api/v1/catalog") // Value from da-catalog application properties
 public interface AssetCatalogClient {
@@ -21,7 +22,7 @@ public interface AssetCatalogClient {
 
     // Example: Get assets by criteria (actual endpoint TBD in da-catalog)
     @PostMapping("/assets/search") // Assuming a search endpoint
-    List<AssetIdentifier> findAssetsByCriteria(@RequestBody LabelingJobRequest.AssetCriteria criteria);
+    List<AssetIdentifier> findAssetsByCriteria(@RequestBody Map<String, String> criteria);
 
     // Example: Get minimal metadata for an asset (actual endpoint TBD in da-catalog)
     @GetMapping("/assets/{assetId}/metadata/technical") // Or a specific slimmed down DTO endpoint

@@ -1,15 +1,20 @@
 package com.dalab.autocompliance.model.mapper;
 
-import com.dalab.autocompliance.dto.ControlEvaluationRequestDTO;
-import com.dalab.autocompliance.dto.ControlEvaluationResponseDTO;
-import com.dalab.autocompliance.model.entity.ControlEvaluationJobEntity;
+import java.time.LocalDateTime;
+import java.util.UUID;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
-import java.util.List;
+import com.dalab.autocompliance.dto.ControlEvaluationRequestDTO;
+import com.dalab.autocompliance.dto.ControlEvaluationResponseDTO;
+import com.dalab.autocompliance.model.entity.ControlEvaluationJobEntity;
 
-@Mapper(componentModel = "spring")
+/**
+ * Mapper interface for converting between ControlEvaluationJobEntity and DTOs.
+ */
+@Mapper(imports = {UUID.class, LocalDateTime.class})
 public interface ControlEvaluationJobMapper {
 
     ControlEvaluationJobMapper INSTANCE = Mappers.getMapper(ControlEvaluationJobMapper.class);
@@ -19,16 +24,12 @@ public interface ControlEvaluationJobMapper {
     ControlEvaluationResponseDTO toResponseDto(ControlEvaluationJobEntity entity);
 
     // From Request DTO to Entity
-    @Mapping(target = "jobId", ignore = true)
-    @Mapping(target = "status", ignore = true)
-    @Mapping(target = "submittedAt", ignore = true)
+    @Mapping(target = "jobId", expression = "java(UUID.randomUUID().toString())")
+    @Mapping(target = "submittedAt", expression = "java(LocalDateTime.now())")
+    @Mapping(target = "status", constant = "QUEUED")
     @Mapping(target = "startedAt", ignore = true)
     @Mapping(target = "completedAt", ignore = true)
     @Mapping(target = "message", ignore = true)
-    @Mapping(target = "createdBy", ignore = true)
-    @Mapping(target = "createdDate", ignore = true)
-    @Mapping(target = "lastModifiedBy", ignore = true)
-    @Mapping(target = "lastModifiedDate", ignore = true)
     ControlEvaluationJobEntity fromRequestDto(ControlEvaluationRequestDTO requestDto, String controlId);
 
     // If you need a more detailed DTO for job status (like ReportJobStatusDTO), you'd create another one.

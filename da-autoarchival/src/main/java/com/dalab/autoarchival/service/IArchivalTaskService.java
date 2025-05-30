@@ -63,6 +63,13 @@ public interface IArchivalTaskService {
      */
     RestoreResponseDTO requestRestore(String taskId, RestoreRequestDTO restoreRequest);
 
+    /**
+     * Processes archival action from policy engine events.
+     *
+     * @param event The policy action event containing archival instructions.
+     */
+    void processArchivalAction(java.util.Map<String, Object> event);
+
     // Future methods:
     // Page<ArchivalTaskSummaryDTO> listTasks(Pageable pageable);
     // void approveTask(String taskId, String approverComments);

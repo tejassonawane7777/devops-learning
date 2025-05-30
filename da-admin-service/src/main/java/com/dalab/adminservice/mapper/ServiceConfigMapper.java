@@ -1,37 +1,29 @@
 package com.dalab.adminservice.mapper;
 
-import com.dalab.adminservice.dto.ServiceConfigDTO;
-import com.dalab.adminservice.model.ServiceConfigEntity;
+import java.util.List;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.MappingTarget;
-import org.mapstruct.NullValuePropertyMappingStrategy;
-import org.mapstruct.ReportingPolicy;
+import org.mapstruct.factory.Mappers;
 
-import java.util.List;
+import com.dalab.adminservice.dto.ServiceConfigDTO;
+import com.dalab.adminservice.model.ServiceConfigEntity;
 
-@Mapper(
-    componentModel = "spring",
-    unmappedTargetPolicy = ReportingPolicy.IGNORE,
-    nullValuePropertyMappingStrategy = NullValuePropertyMappingStrategy.IGNORE
-)
+/**
+ * Mapper interface for converting between ServiceConfigEntity and ServiceConfigDTO.
+ */
+@Mapper
 public interface ServiceConfigMapper {
+
+    ServiceConfigMapper INSTANCE = Mappers.getMapper(ServiceConfigMapper.class);
 
     ServiceConfigDTO toDto(ServiceConfigEntity entity);
 
     List<ServiceConfigDTO> toDtoList(List<ServiceConfigEntity> entities);
 
-    // serviceId is the PK and should not be updatable from DTO once set.
     @Mapping(target = "serviceId", ignore = true)
-    @Mapping(target = "createdBy", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedBy", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
     void updateEntityFromDto(ServiceConfigDTO dto, @MappingTarget ServiceConfigEntity entity);
     
-    @Mapping(target = "createdBy", ignore = true)
-    @Mapping(target = "createdAt", ignore = true)
-    @Mapping(target = "updatedBy", ignore = true)
-    @Mapping(target = "updatedAt", ignore = true)
     ServiceConfigEntity toEntity(ServiceConfigDTO dto);
 } 

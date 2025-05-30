@@ -1,6 +1,9 @@
 package com.dalab.adminservice.dto;
 
+import java.util.Map;
+
 import com.dalab.adminservice.model.enums.CloudProviderType;
+
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -9,8 +12,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.util.Map;
 
 @Data
 @Builder
@@ -41,6 +42,7 @@ public class CloudConnectionDTO {
     private String sensitiveCredentials; // e.g., GCP Service Account JSON, AWS Secret Key
 
     @Schema(description = "Indicates if the connection is currently enabled.", example = "true", accessMode = Schema.AccessMode.READ_ONLY)
+    @Builder.Default
     private boolean enabled = true;
 
     @Schema(description = "Timestamp of the last successful connection test.", accessMode = Schema.AccessMode.READ_ONLY)

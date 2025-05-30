@@ -2,6 +2,9 @@
 // This build file adds autoarchival-specific dependencies
 
 dependencies {
+    // da-protos common entities and utilities
+    implementation(project(":da-protos"))
+    
     // Cloud Storage SDKs
     implementation("software.amazon.awssdk:s3:2.20.162")
     implementation("software.amazon.awssdk:glacier:2.20.162")

@@ -1,6 +1,5 @@
 package com.dalab.adminservice.config;
 
-import org.jboss.resteasy.client.jaxrs.ResteasyClientBuilder; // Correct import for newer Keycloak versions
 import org.keycloak.admin.client.Keycloak;
 import org.keycloak.admin.client.KeycloakBuilder;
 import org.springframework.beans.factory.annotation.Value;
@@ -34,9 +33,9 @@ public class KeycloakAdminClientConfig {
         KeycloakBuilder builder = KeycloakBuilder.builder()
                 .serverUrl(serverUrl)
                 .realm(realm)
-                .clientId(clientId)
+                .clientId(clientId);
                 // ResteasyClient can be configured here if needed, e.g., for connection pooling
-                .resteasyClient(new ResteasyClientBuilder().connectionPoolSize(10).build()); // Basic Resteasy client
+                // .resteasyClient(ResteasyClientBuilder.newBuilder().build()); // Basic Resteasy client
 
         if (clientSecret != null && !clientSecret.isEmpty()) {
             builder.clientSecret(clientSecret);

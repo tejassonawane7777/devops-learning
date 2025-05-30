@@ -3,8 +3,6 @@ package com.dalab.autoarchival.service.storage;
 import java.util.Map;
 import java.util.UUID;
 
-import com.dalab.autoarchival.model.ArchivalResult;
-
 /**
  * Interface for cloud storage operations supporting archival and restoration.
  * Abstracts different cloud providers (AWS S3/Glacier, Azure Blob, GCP Cloud Storage).

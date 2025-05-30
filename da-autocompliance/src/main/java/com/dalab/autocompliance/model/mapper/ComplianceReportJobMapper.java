@@ -11,19 +11,24 @@ import org.mapstruct.factory.Mappers;
 import java.util.Map;
 import java.util.List;
 
-@Mapper(componentModel = "spring")
+/**
+ * Mapper interface for converting between ComplianceReportJobEntity and DTOs.
+ */
+@Mapper
 public interface ComplianceReportJobMapper {
 
     ComplianceReportJobMapper INSTANCE = Mappers.getMapper(ComplianceReportJobMapper.class);
 
     // From Entity to DTO (ReportJobStatusDTO)
+    @Mapping(target = "reportId", ignore = true)
+    @Mapping(target = "downloadLink", ignore = true)
     ReportJobStatusDTO toDto(ComplianceReportJobEntity entity);
 
     List<ReportJobStatusDTO> toDtoList(List<ComplianceReportJobEntity> entities);
 
     // From DTO (ReportGenerationRequestDTO for submission) to Entity
     // Note: JobId will be set in service. Status will be set. reportId will be null initially.
-    @Mapping(source = "parameters", target = "generationParameters") // Map<String, Object> to Map<String, Object>
+    @Mapping(source = "dto.parameters", target = "generationParameters") // Map<String, Object> to Map<String, Object>
     @Mapping(target = "jobId", ignore = true) // Set by service
     @Mapping(target = "status", ignore = true) // Set by service
     @Mapping(target = "submittedAt", ignore = true) // Set by service or DB default
@@ -31,10 +36,6 @@ public interface ComplianceReportJobMapper {
     @Mapping(target = "completedAt", ignore = true)
     @Mapping(target = "message", ignore = true)
     @Mapping(target = "generatedReportId", ignore = true)
-    @Mapping(target = "createdBy", ignore = true) 
-    @Mapping(target = "createdDate", ignore = true)
-    @Mapping(target = "lastModifiedBy", ignore = true)
-    @Mapping(target = "lastModifiedDate", ignore = true)
     ComplianceReportJobEntity fromGenerationRequest(ReportGenerationRequestDTO dto, String reportType);
 
 } 

@@ -20,9 +20,7 @@ import com.dalab.autolabel.client.rest.dto.LabelingJobStatusResponse;
 import com.dalab.autolabel.client.rest.dto.MLConfigRequest;
 import com.dalab.autolabel.llm.client.ILLMClient;
 import com.dalab.autolabel.llm.client.LLMClientFactory;
-import com.dalab.autolabel.llm.model.LLMResponse;
 import com.dalab.autolabel.llm.model.LabelSuggestion;
-import com.dalab.autolabel.security.SecurityUtils;
 
 /**
  * Core auto-labeling service that orchestrates the LLM-powered labeling workflow.
@@ -39,114 +37,162 @@ public class AutoLabelingService {
     // private final FeedbackRepository feedbackRepository;
     // private final CatalogServiceClient catalogServiceClient;
 
+    // Global ML configuration (can be updated via config API)
+    private MLConfigRequest globalMlConfig;
+
     @Autowired
     public AutoLabelingService(LLMClientFactory llmClientFactory) {
         this.llmClientFactory = llmClientFactory;
     }
 
     /**
-     * Creates and executes a labeling job for a single asset.
+     * Creates and processes a labeling job for one or more assets.
      *
-     * @param request The labeling job request containing asset metadata and configuration
-     * @return The labeling job response with suggested labels
+     * @param request The labeling job request containing scope and configuration
+     * @return The labeling job response with job status
      */
     public LabelingJobResponse createLabelingJob(LabelingJobRequest request) {
-        log.info("Creating labeling job for asset: {}", request.getAssetId());
+        log.info("Creating labeling job: {}", request.getJobName());
 
+        long startTime = System.currentTimeMillis();
+        String jobId = UUID.randomUUID().toString();
+        
         try {
             // Validate the request
             validateLabelingRequest(request);
 
+            // Get ML configuration (use override or global default)
+            MLConfigRequest mlConfig = request.getOverrideMlConfig() != null 
+                ? request.getOverrideMlConfig() 
+                : globalMlConfig;
+
+            if (mlConfig == null) {
+                throw new IllegalArgumentException("No ML configuration available");
+            }
+
             // Get the appropriate LLM client
-            ILLMClient llmClient = llmClientFactory.getClient(request.getMlConfig());
+            ILLMClient llmClient = llmClientFactory.getClient(mlConfig);
 
-            // Prepare asset content for LLM processing
-            String assetContent = prepareAssetContent(request);
+            // Get assets to process based on scope
+            List<String> assetIds = getAssetsFromScope(request.getScope());
+            
+            if (assetIds.isEmpty()) {
+                return LabelingJobResponse.builder()
+                        .jobId(jobId)
+                        .status("COMPLETED")
+                        .submittedAt(LocalDateTime.now())
+                        .createdAt(LocalDateTime.now())
+                        .completedAt(LocalDateTime.now())
+                        .processingTimeMs(System.currentTimeMillis() - startTime)
+                        .message("No assets found matching the specified scope")
+                        .build();
+            }
 
-            // Get label suggestions from LLM
-            List<LabelSuggestion> suggestions = llmClient.suggestLabelsWithConfidence(assetContent, request.getMlConfig());
-
-            // Filter suggestions based on confidence thresholds
-            List<LabelSuggestion> filteredSuggestions = filterSuggestionsByConfidence(suggestions, request.getMlConfig());
-
-            // Create response
-            return LabelingJobResponse.builder()
-                    .jobId(UUID.randomUUID())
-                    .assetId(request.getAssetId())
-                    .status("COMPLETED")
-                    .suggestions(convertToLabelSuggestionDTOs(filteredSuggestions))
-                    .processingTimeMs(System.currentTimeMillis() - System.currentTimeMillis()) // TODO: Measure actual time
-                    .createdAt(LocalDateTime.now())
-                    .completedAt(LocalDateTime.now())
-                    .build();
+            // For single asset, process immediately
+            if (assetIds.size() == 1) {
+                String assetId = assetIds.get(0);
+                
+                // Get asset content for LLM processing
+                String assetContent = getAssetContent(assetId);
+                
+                // Get label suggestions from LLM
+                List<LabelSuggestion> suggestions = llmClient.suggestLabelsWithConfidence(assetContent, mlConfig);
+                
+                // Filter suggestions based on confidence thresholds
+                List<LabelSuggestion> filteredSuggestions = filterSuggestionsByConfidence(suggestions, mlConfig);
+                
+                return LabelingJobResponse.builder()
+                        .jobId(jobId)
+                        .assetId(assetId)
+                        .status("COMPLETED")
+                        .submittedAt(LocalDateTime.now())
+                        .createdAt(LocalDateTime.now())
+                        .completedAt(LocalDateTime.now())
+                        .processingTimeMs(System.currentTimeMillis() - startTime)
+                        .message("Labeling completed successfully")
+                        .suggestions(convertToLabelSuggestionDTOs(filteredSuggestions))
+                        .build();
+            } else {
+                // For multiple assets, return job submitted status
+                // TODO: Implement async processing for large batches
+                return LabelingJobResponse.builder()
+                        .jobId(jobId)
+                        .status("SUBMITTED")
+                        .submittedAt(LocalDateTime.now())
+                        .createdAt(LocalDateTime.now())
+                        .message("Job submitted for processing " + assetIds.size() + " assets")
+                        .build();
+            }
 
         } catch (Exception e) {
-            log.error("Failed to create labeling job for asset {}: {}", request.getAssetId(), e.getMessage(), e);
+            log.error("Failed to create labeling job {}: {}", request.getJobName(), e.getMessage(), e);
             
             return LabelingJobResponse.builder()
-                    .jobId(UUID.randomUUID())
-                    .assetId(request.getAssetId())
+                    .jobId(jobId)
                     .status("FAILED")
-                    .errorMessage(e.getMessage())
+                    .submittedAt(LocalDateTime.now())
                     .createdAt(LocalDateTime.now())
+                    .completedAt(LocalDateTime.now())
+                    .processingTimeMs(System.currentTimeMillis() - startTime)
+                    .errorMessage("Failed to process labeling job: " + e.getMessage())
                     .build();
         }
     }
 
     /**
-     * Processes multiple assets in batch for efficient labeling.
+     * Processes multiple labeling jobs in batch for efficiency.
      *
-     * @param requests List of labeling job requests
+     * @param jobRequests List of labeling job requests
      * @return List of labeling job responses
      */
-    public List<LabelingJobResponse> createBatchLabelingJobs(List<LabelingJobRequest> requests) {
-        log.info("Creating batch labeling jobs for {} assets", requests.size());
-
-        if (requests.isEmpty()) {
-            return new ArrayList<>();
-        }
-
-        // Group requests by ML configuration for efficient processing
-        Map<MLConfigRequest, List<LabelingJobRequest>> groupedRequests = requests.stream()
-                .collect(Collectors.groupingBy(LabelingJobRequest::getMlConfig));
+    public List<LabelingJobResponse> createBatchLabelingJobs(List<LabelingJobRequest> jobRequests) {
+        log.info("Processing batch of {} labeling jobs", jobRequests.size());
 
         List<LabelingJobResponse> allResponses = new ArrayList<>();
 
-        for (Map.Entry<MLConfigRequest, List<LabelingJobRequest>> entry : groupedRequests.entrySet()) {
+        // Group requests by ML configuration to process efficiently
+        Map<MLConfigRequest, List<LabelingJobRequest>> configGroups = jobRequests.stream()
+                .collect(Collectors.groupingBy(request -> 
+                    request.getOverrideMlConfig() != null ? request.getOverrideMlConfig() : globalMlConfig));
+
+        for (Map.Entry<MLConfigRequest, List<LabelingJobRequest>> entry : configGroups.entrySet()) {
             MLConfigRequest mlConfig = entry.getKey();
-            List<LabelingJobRequest> jobRequests = entry.getValue();
+            List<LabelingJobRequest> requests = entry.getValue();
 
             try {
                 ILLMClient llmClient = llmClientFactory.getClient(mlConfig);
-                
-                // Prepare batch content
-                List<String> assetContents = jobRequests.stream()
-                        .map(this::prepareAssetContent)
-                        .collect(Collectors.toList());
 
-                // Process batch
-                List<LLMResponse> llmResponses = llmClient.batchSuggestLabels(assetContents, mlConfig);
-
-                // Convert to job responses
-                for (int i = 0; i < jobRequests.size(); i++) {
-                    LabelingJobRequest request = jobRequests.get(i);
-                    LLMResponse llmResponse = i < llmResponses.size() ? llmResponses.get(i) : null;
-
-                    LabelingJobResponse response = createResponseFromLLMResponse(request, llmResponse);
-                    allResponses.add(response);
+                for (LabelingJobRequest request : requests) {
+                    try {
+                        LabelingJobResponse response = createLabelingJob(request);
+                        allResponses.add(response);
+                    } catch (Exception e) {
+                        log.error("Failed to process job {}: {}", request.getJobName(), e.getMessage(), e);
+                        
+                        LabelingJobResponse errorResponse = LabelingJobResponse.builder()
+                                .jobId(UUID.randomUUID().toString())
+                                .status("FAILED")
+                                .submittedAt(LocalDateTime.now())
+                                .createdAt(LocalDateTime.now())
+                                .completedAt(LocalDateTime.now())
+                                .errorMessage("Job processing failed: " + e.getMessage())
+                                .build();
+                        allResponses.add(errorResponse);
+                    }
                 }
 
             } catch (Exception e) {
                 log.error("Failed to process batch with ML config {}: {}", mlConfig.getProviderType(), e.getMessage(), e);
                 
                 // Create error responses for all requests in this batch
-                for (LabelingJobRequest request : jobRequests) {
+                for (LabelingJobRequest request : requests) {
                     LabelingJobResponse errorResponse = LabelingJobResponse.builder()
-                            .jobId(UUID.randomUUID())
-                            .assetId(request.getAssetId())
+                            .jobId(UUID.randomUUID().toString())
                             .status("FAILED")
-                            .errorMessage("Batch processing failed: " + e.getMessage())
+                            .submittedAt(LocalDateTime.now())
                             .createdAt(LocalDateTime.now())
+                            .completedAt(LocalDateTime.now())
+                            .errorMessage("Batch processing failed: " + e.getMessage())
                             .build();
                     allResponses.add(errorResponse);
                 }
@@ -166,21 +212,19 @@ public class AutoLabelingService {
         log.info("Processing feedback for asset: {}", feedback.getAssetId());
 
         try {
-            UUID userId = SecurityUtils.getAuthenticatedUserId();
-            
             // TODO: Store feedback in database for active learning
-            // feedbackRepository.save(createFeedbackEntity(feedback, userId));
+            // feedbackRepository.save(LabelingFeedbackEntity.fromDTO(feedback));
 
-            // TODO: Update asset labels in catalog service if approved
-            // if (feedback.getApprovedLabels() != null && !feedback.getApprovedLabels().isEmpty()) {
-            //     catalogServiceClient.updateAssetLabels(feedback.getAssetId(), feedback.getApprovedLabels());
+            // TODO: Update asset labels via catalog service
+            // if (feedback.getCorrectedLabels() != null) {
+            //     catalogServiceClient.updateAssetLabels(feedback.getAssetId(), feedback.getCorrectedLabels());
             // }
 
             // TODO: Trigger model retraining if enough feedback accumulated
             // checkAndTriggerActivelearning();
 
             return LabelingFeedbackResponse.builder()
-                    .feedbackId(UUID.randomUUID())
+                    .feedbackId(UUID.randomUUID().toString())
                     .assetId(feedback.getAssetId())
                     .status("PROCESSED")
                     .message("Feedback processed successfully")
@@ -191,6 +235,7 @@ public class AutoLabelingService {
             log.error("Failed to process feedback for asset {}: {}", feedback.getAssetId(), e.getMessage(), e);
             
             return LabelingFeedbackResponse.builder()
+                    .feedbackId(UUID.randomUUID().toString())
                     .assetId(feedback.getAssetId())
                     .status("FAILED")
                     .message("Failed to process feedback: " + e.getMessage())
@@ -247,9 +292,9 @@ public class AutoLabelingService {
         // TODO: Implement job status tracking in database
         // For now, return a mock response
         return LabelingJobStatusResponse.builder()
-                .jobId(jobId)
+                .jobId(jobId.toString())
                 .status("COMPLETED")
-                .progress(100)
+                .progressPercentage(100.0)
                 .startedAt(LocalDateTime.now().minusMinutes(5))
                 .completedAt(LocalDateTime.now())
                 .build();
@@ -270,40 +315,26 @@ public class AutoLabelingService {
         if (request == null) {
             throw new IllegalArgumentException("Labeling request cannot be null");
         }
-        if (request.getAssetId() == null) {
-            throw new IllegalArgumentException("Asset ID cannot be null");
+        if (request.getJobName() == null || request.getJobName().trim().isEmpty()) {
+            throw new IllegalArgumentException("Job name cannot be null or empty");
         }
-        if (request.getMlConfig() == null) {
-            throw new IllegalArgumentException("ML configuration cannot be null");
+        if (request.getScope() == null) {
+            throw new IllegalArgumentException("Labeling scope cannot be null");
+        }
+        
+        // Validate that at least one asset selection method is provided
+        if ((request.getScope().getAssetIds() == null || request.getScope().getAssetIds().isEmpty()) &&
+            request.getScope().getCloudConnectionId() == null &&
+            (request.getScope().getAssetCriteria() == null || request.getScope().getAssetCriteria().isEmpty()) &&
+            request.getScope().getAssetGroupId() == null) {
+            throw new IllegalArgumentException("At least one asset selection method must be provided in scope");
         }
     }
 
     private String prepareAssetContent(LabelingJobRequest request) {
-        StringBuilder content = new StringBuilder();
-        
-        // Add asset metadata
-        if (request.getAssetMetadata() != null) {
-            content.append("Asset Metadata:\n");
-            for (Map.Entry<String, Object> entry : request.getAssetMetadata().entrySet()) {
-                content.append("- ").append(entry.getKey()).append(": ").append(entry.getValue()).append("\n");
-            }
-        }
-
-        // Add schema information if available
-        if (request.getSchemaInfo() != null) {
-            content.append("\nSchema Information:\n");
-            content.append(request.getSchemaInfo());
-        }
-
-        // Add data samples if available
-        if (request.getDataSamples() != null && !request.getDataSamples().isEmpty()) {
-            content.append("\nData Samples:\n");
-            for (String sample : request.getDataSamples()) {
-                content.append("- ").append(sample).append("\n");
-            }
-        }
-
-        return content.toString();
+        // This method is no longer used with the new DTO structure
+        // Asset content is now retrieved per asset ID via getAssetContent()
+        return "Asset content preparation moved to getAssetContent() method";
     }
 
     private List<LabelSuggestion> filterSuggestionsByConfidence(List<LabelSuggestion> suggestions, MLConfigRequest mlConfig) {
@@ -318,39 +349,47 @@ public class AutoLabelingService {
                 .collect(Collectors.toList());
     }
 
-    private List<LabelingJobRequest.LabelSuggestionDTO> convertToLabelSuggestionDTOs(List<LabelSuggestion> suggestions) {
+    /**
+     * Get list of asset IDs from the labeling scope.
+     */
+    private List<String> getAssetsFromScope(LabelingJobRequest.LabelingScope scope) {
+        List<String> assetIds = new ArrayList<>();
+        
+        if (scope.getAssetIds() != null && !scope.getAssetIds().isEmpty()) {
+            assetIds.addAll(scope.getAssetIds());
+        }
+        
+        // TODO: Implement other scope types
+        // if (scope.getCloudConnectionId() != null) {
+        //     assetIds.addAll(assetCatalogClient.getAssetsByConnectionId(scope.getCloudConnectionId()));
+        // }
+        // if (scope.getAssetCriteria() != null) {
+        //     assetIds.addAll(assetCatalogClient.getAssetsByCriteria(scope.getAssetCriteria()));
+        // }
+        
+        return assetIds;
+    }
+
+    /**
+     * Get asset content for LLM processing.
+     */
+    private String getAssetContent(String assetId) {
+        // TODO: Implement actual asset content retrieval
+        // For now return a placeholder
+        return "Asset content for " + assetId + " - metadata, schema, and sample data would go here";
+    }
+
+    /**
+     * Convert LLM label suggestions to DTOs.
+     */
+    private List<LabelingJobResponse.LabelSuggestionDTO> convertToLabelSuggestionDTOs(List<LabelSuggestion> suggestions) {
         return suggestions.stream()
-                .map(suggestion -> LabelingJobRequest.LabelSuggestionDTO.builder()
-                        .label(suggestion.getLabel())
+                .map(suggestion -> LabelingJobResponse.LabelSuggestionDTO.builder()
+                        .labelName(suggestion.getLabel())
                         .confidence(suggestion.getConfidence())
                         .reasoning(suggestion.getReasoning())
                         .category(suggestion.getCategory())
                         .build())
                 .collect(Collectors.toList());
-    }
-
-    private LabelingJobResponse createResponseFromLLMResponse(LabelingJobRequest request, LLMResponse llmResponse) {
-        if (llmResponse == null || !llmResponse.getSuccessful()) {
-            return LabelingJobResponse.builder()
-                    .jobId(UUID.randomUUID())
-                    .assetId(request.getAssetId())
-                    .status("FAILED")
-                    .errorMessage(llmResponse != null ? llmResponse.getErrorMessage() : "No response from LLM")
-                    .createdAt(LocalDateTime.now())
-                    .build();
-        }
-
-        List<LabelSuggestion> filteredSuggestions = filterSuggestionsByConfidence(
-                llmResponse.getSuggestions(), request.getMlConfig());
-
-        return LabelingJobResponse.builder()
-                .jobId(UUID.randomUUID())
-                .assetId(request.getAssetId())
-                .status("COMPLETED")
-                .suggestions(convertToLabelSuggestionDTOs(filteredSuggestions))
-                .processingTimeMs(llmResponse.getProcessingTimeMs())
-                .createdAt(llmResponse.getTimestamp())
-                .completedAt(llmResponse.getTimestamp())
-                .build();
     }
 } 

@@ -1,15 +1,19 @@
 package com.dalab.autocompliance.model.mapper;
 
-import com.dalab.autocompliance.dto.ComplianceReportDTO;
-import com.dalab.autocompliance.model.entity.ComplianceGeneratedReportEntity;
-import com.dalab.autocompliance.model.entity.ReportFindingData;
-import com.dalab.autocompliance.model.entity.ReportSummaryData;
+import java.util.List;
+
 import org.mapstruct.Mapper;
 import org.mapstruct.Mapping;
 import org.mapstruct.factory.Mappers;
 
-import java.util.List;
+import com.dalab.autocompliance.dto.ComplianceReportDTO;
+import com.dalab.autocompliance.model.entity.ComplianceGeneratedReportEntity;
+import com.dalab.autocompliance.model.entity.ReportFindingData;
+import com.dalab.autocompliance.model.entity.ReportSummaryData;
 
+/**
+ * Mapper interface for converting between ComplianceGeneratedReportEntity and DTOs.
+ */
 @Mapper(componentModel = "spring")
 public interface ComplianceGeneratedReportMapper {
 
@@ -26,10 +30,6 @@ public interface ComplianceGeneratedReportMapper {
     @Mapping(source = "summary", target = "summaryData")
     @Mapping(source = "findings", target = "findingsData")
     @Mapping(target = "reportJob", ignore = true) // Typically set separately or via jobId
-    @Mapping(target = "createdBy", ignore = true)
-    @Mapping(target = "createdDate", ignore = true)
-    @Mapping(target = "lastModifiedBy", ignore = true)
-    @Mapping(target = "lastModifiedDate", ignore = true)
     ComplianceGeneratedReportEntity toEntity(ComplianceReportDTO dto);
 
     // Mappings for nested POJOs (if MapStruct doesn't handle them automatically, which it often does)

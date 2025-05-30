@@ -2,6 +2,9 @@
 // This build file adds autolabel-specific dependencies
 
 dependencies {
+    // DA-Protos common entities and utilities
+    implementation(project(":da-protos"))
+    
     // LLM Integration Dependencies
     implementation("com.theokanning.openai-gpt3-java:service:0.18.2")
     implementation("com.google.cloud:google-cloud-aiplatform:3.34.0")

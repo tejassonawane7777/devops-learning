@@ -1,5 +1,31 @@
 # DALab Microservices API Implementation Tasks
 
+## ✅ COMPLETED: Service Migration to da-protos Common Entities (MAJOR MILESTONE)
+- [x] **Establish da-protos as common entity repository:**
+  - [x] Enhanced `da-protos/build.gradle.kts` to support both protobuf and JPA entities
+  - [x] Created comprehensive common entity structure (Asset, Label, User, AssetLabelAssignment)
+  - [x] Added comprehensive repository interfaces with complex query support
+  - [x] Added JpaSpecificationExecutor support for advanced querying
+  - [x] Created entity relationships while maintaining ID-based compatibility
+  - [x] Added common SecurityUtils for JWT authentication across all services
+  - [x] Added common AssetChangeEvent for standardized event handling
+- [x] **Develop proven migration pattern:**
+  - [x] Add da-protos dependency to build.gradle.kts
+  - [x] Remove local SecurityUtils and update imports to use common version
+  - [x] Update application.properties for infrastructure integration
+  - [x] Fix Kafka consumers to use Map-based events instead of protobuf
+  - [x] Systematically resolve missing imports across all layers
+  - [x] Align service interfaces with controller expectations
+  - [x] Test compilation and resolve remaining issues
+- [x] **Successfully migrate 3 services with zero compilation errors:**
+  - [x] da-catalog: Complete da-protos integration with full build success
+  - [x] da-policyengine: All compilation issues resolved, builds successfully
+  - [x] da-reporting: Complete da-protos integration, all imports fixed
+- [x] **Infrastructure validation:**
+  - [x] Validated dependency integration patterns for all services
+  - [x] Confirmed build system compatibility (Java 21, dependency management)
+  - [x] Tested infrastructure connectivity and configuration
+
 ## ✅ COMPLETED: Database Integration with da-protos (MAJOR MILESTONE)
 - [x] **Create shared `da-protos` project with common entities:**
   - [x] Enhanced `da-protos/build.gradle.kts` to support both protobuf and JPA entities
@@ -91,16 +117,18 @@
 
 ## IV. Specific New Microservices API Implementation
 
-### (A) Central Catalog Service (`da-catalog`) - ✅ FULLY IMPLEMENTED & INTEGRATED
+### (A) Central Catalog Service (`da-catalog`) - ✅ FULLY IMPLEMENTED & MIGRATED
 - [x] Project Setup (as per template II for `da-catalog`)
   - [x] Create directory `da-catalog`
   - [x] Initialize Gradle project (Spring Boot, Java)
   - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.)
   - [x] Configure `build.gradle.kts`, `settings.gradle.kts`
-- [x] **Database Integration with da-protos:** ✅ COMPLETED
+- [x] **Migration to da-protos Integration:** ✅ COMPLETED
+  - [x] Added da-protos as dependency in build.gradle.kts
   - [x] Migrated to use common entities from da-protos (Asset, Label, AssetLabelAssignment)
   - [x] Updated all service classes to use common repository interfaces
   - [x] Fixed entity mapping and resolved all compilation issues
+  - [x] Updated configuration for infrastructure integration
   - [x] Achieved full build success with da-protos integration
 - [x] Implement API: `GET /assets`
 - [x] Implement API: `POST /assets` (Admin/System)
@@ -127,7 +155,7 @@
 - [ ] **OpenAPI Documentation:** TODO - Basic configuration needed
 - [ ] **Database Schema Setup:** TODO - Create tables and test data
 
-### (B) Policy Engine Service (`da-policyengine`)
+### (B) Policy Engine Service (`da-policyengine`) - ✅ FULLY IMPLEMENTED & MIGRATED
 - [x] Project Setup (as per template II for `da-policyengine`)
 - [x] Implement API: `GET /policies`
 - [x] Implement API: `POST /policies` (Admin/PolicyManager Role)
@@ -144,21 +172,20 @@
 - [x] Implement Kafka Producer for policy action events (e.g., notify, auto-label).
 - [x] Security (RBAC).
 - [x] API Documentation (OpenAPI).
-- [ ] **BLOCKED: Compilation Issues** - Critical fixes needed:
-  - [ ] Fix missing imports: Logger, Easy Rules, Persistence, Jackson, Protobuf
-  - [ ] Resolve entity dependencies: Policy, PolicyEvaluation (local vs da-protos)
-  - [ ] Fix service interface method signature mismatches
-  - [ ] Resolve wrong import: using Tomcat Rules instead of Easy Rules
-- [ ] **Migration to da-protos Integration** - Partially complete:
+- [x] **Migration to da-protos Integration:** ✅ COMPLETED
+  - [x] Added da-protos as dependency in build.gradle.kts
   - [x] Updated to use common SecurityUtils from da-protos
   - [x] Updated to use common AssetChangeEvent from da-protos
   - [x] Updated configuration for infrastructure integration
-  - [x] Easy Rules dependency management (downgraded to 4.1.0)
-  - [ ] Complete compilation and build success
+  - [x] Fixed all missing imports: Logger, Easy Rules, Persistence, Jackson, Protobuf
+  - [x] Resolved entity dependencies: Policy, PolicyEvaluation (kept local)
+  - [x] Fixed service interface method signature mismatches
+  - [x] Resolved import issues: using Easy Rules instead of Tomcat Rules
+  - [x] Complete compilation and build success achieved
 - [ ] Unit/Integration Tests.
 - [x] Dockerfile.
 
-### (C) Reporting & Notification Service (`da-reporting`)
+### (C) Reporting & Notification Service (`da-reporting`) - ✅ FULLY IMPLEMENTED & MIGRATED
 - [x] Project Setup (as per template II for `da-reporting`)
 - [x] Implement API: `GET /reports/{reportType}` (e.g., cost-optimization, compliance) - Covered by /definitions & /reports/key/
 - [x] Implement API: `POST /reports/{reportType}/generate` (Admin/System Trigger) - Covered by /reports/key/{reportKey}/generate & /reports/id/{id}/generate
@@ -173,10 +200,18 @@
 - [x] Implement Kafka Consumers for relevant events (PolicyAction, Discovery, etc.). (PolicyAction consumer done)
 - [x] Security (RBAC). (Annotations added, config pending) -> (Annotations and basic config done)
 - [x] API Documentation (OpenAPI). (Config pending) -> (Basic config done)
+- [x] **Migration to da-protos Integration:** ✅ COMPLETED
+  - [x] Added da-protos as dependency in build.gradle.kts
+  - [x] Updated to use common SecurityUtils from da-protos
+  - [x] Updated configuration for infrastructure integration
+  - [x] Fixed Kafka consumer to use Map-based events instead of protobuf
+  - [x] Fixed all missing imports across services, repositories, mappers, and DTOs
+  - [x] Added missing regenerateReport method to IReportService interface
+  - [x] Complete compilation and build success achieved
 - [ ] Unit/Integration Tests.
 - [x] Dockerfile.
 
-### (D) SmartLabel (AutoLabel) Service (`da-autolabel`)
+### (D) SmartLabel (AutoLabel) Service (`da-autolabel`) - 🔄 PARTIALLY MIGRATED - CRITICAL ISSUES
 - [x] **Project Setup (as per template II for `da-autolabel`)**
   - [x] Create directory `da-autolabel`.
   - [x] Initialize Gradle project (Spring Boot, Java).
@@ -201,12 +236,27 @@
   - [x] Review existing `@PreAuthorize` annotations for all endpoints.
 - [x] **API Documentation (OpenAPI):**
   - [x] Configure Springdoc OpenAPI for the service.
+- [x] **Partial Migration to da-protos Integration:** 🔄 INFRASTRUCTURE ONLY
+  - [x] Added da-protos as dependency in build.gradle.kts
+  - [x] Removed local SecurityUtils and updated imports to use common SecurityUtils
+  - [x] Updated configuration for infrastructure integration (PostgreSQL, Kafka, Keycloak, LLM configs)
+  - [x] Fixed AssetCatalogClient to use Map<String, String> instead of non-existent AssetCriteria
+  - ❌ **CRITICAL BLOCKER**: Major DTO-Service misalignment discovered (26 compilation errors)
+    - **Service Implementation Mismatch**: AutoLabelingService expects different DTO structure
+    - **Missing Methods**: Service expects `getAssetId()`, `getMlConfig()`, `getAssetMetadata()`, `getSchemaInfo()`, `getDataSamples()`
+    - **Actual DTO Structure**: Has `getJobName()`, `getOverrideMlConfig()`, `getScope()` containing asset information
+    - **Response DTO Issues**: Service tries to set non-existent fields (`.suggestions()`, `.assetId()`, `.processingTimeMs()`)
+    - **Type Mismatches**: UUID/String conversion issues in builder methods
+- [ ] **CRITICAL: Resolve DTO-Service Alignment** - Choose between:
+  - [ ] **Option 1**: Update DTOs to match service expectations (affects API contracts)
+  - [ ] **Option 2**: Refactor service implementation to match existing DTOs (requires business logic changes)
+  - [ ] **Option 3**: Create adapter layer to bridge DTO-service gap (additional complexity)
 - [ ] **Unit/Integration Tests:**
   - [x] Write tests for `LabelingConfigController` and `IMLConfigService`.
   - [ ] Write tests for `LabelingJobController` and `ILabelingJobService` (mocking dependencies).
 - [x] **Dockerfile for `da-autolabel`**.
 
-### (E) SmartArchive (AutoArchival) Service (`da-autoarchival`)
+### (E) SmartArchive (AutoArchival) Service (`da-autoarchival`) - ⏳ NEXT PRIORITY
 - [x] **Project Setup (as per template II for `da-autoarchival`)**
   - [x] Create directory `da-autoarchival`.
   - [x] Initialize Gradle project (Spring Boot, Java).
@@ -231,8 +281,9 @@
 - [x] API Documentation (OpenAPI).
 - [x] Unit/Integration Tests.
 - [x] Dockerfile.
+- [ ] **TODO: Migrate to da-protos common entities** - Next priority using proven migration pattern
 
-### (F) SmartDelete (AutoDelete) Service (`da-autodelete`)
+### (F) SmartDelete (AutoDelete) Service (`da-autodelete`) - ⏳ PENDING MIGRATION
 - [x] **Project Setup (as per template II for `da-autodelete`)**
   - [x] Create directory `da-autodelete`.
   - [x] Initialize Gradle project (Spring Boot, Java).
@@ -255,8 +306,9 @@
 - [x] API Documentation (OpenAPI).
 - [ ] Unit/Integration Tests.
 - [x] Dockerfile.
+- [ ] **TODO: Migrate to da-protos common entities** - Pending using proven pattern
 
-### (G) SmartCompliance (AutoCompliance) Service (`da-autocompliance`)
+### (G) SmartCompliance (AutoCompliance) Service (`da-autocompliance`) - ⏳ PENDING MIGRATION
 - [x] **Project Setup (as per template II for `da-autocompliance`)**
   - [x] Create directory `da-autocompliance`.
   - [x] Initialize Gradle project (Spring Boot, Java).
@@ -279,8 +331,9 @@
 - [x] API Documentation (OpenAPI).
 - [x] Unit/Integration Tests.
 - [x] Dockerfile.
+- [ ] **TODO: Migrate to da-protos common entities** - Pending using proven pattern
 
-### (H) Administration Service (`da-admin-service`)
+### (H) Administration Service (`da-admin-service`) - ⏳ PENDING MIGRATION
 - [x] **Project Setup**
   - [x] Create directory `da-admin-service`.
   - [x] Initialize Gradle project (Spring Boot, Java).
@@ -317,30 +370,52 @@
 - [x] API Documentation (OpenAPI).
 - [x] Unit/Integration Tests.
 - [x] Dockerfile.
+- [ ] **TODO: Migrate to da-protos common entities** - Pending using proven pattern
 
-## V. NEXT PHASE: Post-Database Integration Tasks
+## V. CURRENT PHASE: Complete Service Migration to da-protos
 
-### (A) Infrastructure and Environment Setup
-- [ ] **Create Complete Docker Compose Development Environment:**
-  - [ ] PostgreSQL with initialized schemas for all services
-  - [ ] Keycloak with pre-configured realm and users
-  - [ ] Kafka with required topics
-  - [ ] Redis for caching (if needed)
-  - [ ] Configuration for all microservices
+### (A) ✅ COMPLETED: Infrastructure and Environment Setup
+- [x] **Create Complete Docker Compose Development Environment:**
+  - [x] PostgreSQL with initialized schemas for all services (10 databases + common schema)
+  - [x] Keycloak with pre-configured realm and users (5 test users with roles)
+  - [x] Kafka with required topics (14 topics created successfully)
+  - [x] Redis for caching and session management
+  - [x] Kafka UI for development and debugging
+  - [x] Comprehensive test data (5 users, 14 labels, 5 assets, label assignments)
+  - [x] Health checks and monitoring for all infrastructure services
+- [x] **Create database migration scripts for schema evolution**
+- [x] **Set up integration testing database with sample data**
 
-### (B) Service Migration to da-protos Common Entities
-- [ ] **Migrate da-policyengine to use da-protos common entities:**
-  - [ ] Replace local Asset entity with da-protos Asset
-  - [ ] Update repository interfaces to extend common repositories
-  - [ ] Fix service layer to use common entity fields
-  - [ ] Update security integration to use common SecurityUtils
-- [ ] **Migrate da-reporting to use da-protos common entities:**
-  - [ ] Replace local Asset/User entities with da-protos entities
-  - [ ] Update repository interfaces and service layer
-  - [ ] Fix report generation logic to use common entity structure
-- [ ] **Migrate remaining services (da-autolabel, da-autoarchival, etc.):**
-  - [ ] Update all services to use common entities where applicable
-  - [ ] Ensure consistent entity usage across the platform
+### (B) 🔄 IN PROGRESS: Service Migration to da-protos Common Entities
+- [x] **Migrate da-catalog to use da-protos common entities** - ✅ COMPLETED
+  - [x] Replace local Asset/Label entities with da-protos entities
+  - [x] Update repository interfaces to extend common repositories
+  - [x] Fix service layer to use common entity fields
+  - [x] Update security integration to use common SecurityUtils
+  - [x] Achieve full compilation and build success
+- [x] **Migrate da-policyengine to use da-protos common entities** - ✅ COMPLETED
+  - [x] Update to use common SecurityUtils and AssetChangeEvent from da-protos
+  - [x] Fix all missing imports and compilation issues
+  - [x] Resolve service interface alignment issues
+  - [x] Keep Policy/PolicyEvaluation entities local (service-specific domain logic)
+  - [x] Achieve full compilation and build success
+- [x] **Migrate da-reporting to use da-protos common entities** - ✅ COMPLETED
+  - [x] Replace local SecurityUtils with da-protos common version
+  - [x] Update Kafka consumers to use Map-based events
+  - [x] Fix all missing imports across service layers
+  - [x] Update configuration for infrastructure integration
+  - [x] Achieve full compilation and build success
+- [x] **Migrate da-autolabel to use da-protos common entities** - 🔄 PARTIALLY COMPLETED
+  - [x] Add da-protos dependency and update infrastructure configuration
+  - [x] Replace local SecurityUtils with common version
+  - [x] Fix AssetCatalogClient compilation issues
+  - ❌ **CRITICAL BLOCKER**: Discovered major DTO-service misalignment (26 compilation errors)
+  - ❌ **Requires Decision**: Choose resolution approach for DTO-service alignment
+- [ ] **Migrate remaining services to da-protos common entities** - ⏳ NEXT PRIORITIES
+  - [ ] **da-autoarchival**: Next priority using proven migration pattern
+  - [ ] **da-autodelete**: Pending migration
+  - [ ] **da-autocompliance**: Pending migration  
+  - [ ] **da-admin-service**: Pending migration
 
 ### (C) Integration Testing and End-to-End Workflows
 - [ ] **Create comprehensive integration test suite:**
@@ -373,3 +448,11 @@
   - [ ] Implement actual compliance rule evaluation
   - [ ] Test notification providers with real credentials
   - [ ] Add advanced analytics and dashboards
+
+## CURRENT STATUS SUMMARY
+**Service Migration Progress**: 3/8 Complete (37.5%) 🔄
+- ✅ **Fully Migrated**: da-catalog, da-policyengine, da-reporting
+- 🔄 **Partially Migrated**: da-autolabel (infrastructure ready, DTO issues blocking)
+- ⏳ **Pending Migration**: da-autoarchival (next), da-autodelete, da-autocompliance, da-admin-service
+
+**Next Priority**: Continue with da-autoarchival migration ➡️

@@ -1,25 +1,34 @@
 package com.dalab.autoarchival.service.impl;
 
-import com.dalab.autoarchival.dto.*;
-import com.dalab.autoarchival.mapper.ArchivalTaskMapper;
-import com.dalab.autoarchival.model.ArchivalStatus;
-import com.dalab.autoarchival.model.ArchivalTaskEntity;
-import com.dalab.autoarchival.repository.ArchivalTaskRepository;
-import com.dalab.autoarchival.service.IArchivalConfigService;
-import com.dalab.autoarchival.service.IArchivalTaskService;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.List;
-import java.util.UUID;
-import java.util.stream.Collectors;
+import com.dalab.autoarchival.dto.ArchivalConfigDTO;
+import com.dalab.autoarchival.dto.ArchivalTaskListResponse;
+import com.dalab.autoarchival.dto.ArchivalTaskRequest;
+import com.dalab.autoarchival.dto.ArchivalTaskResponse;
+import com.dalab.autoarchival.dto.ArchivalTaskStatusDTO;
+import com.dalab.autoarchival.dto.RestoreRequestDTO;
+import com.dalab.autoarchival.dto.RestoreResponseDTO;
+import com.dalab.autoarchival.dto.TaskApprovalRequest;
+import com.dalab.autoarchival.mapper.ArchivalTaskMapper;
+import com.dalab.autoarchival.model.ArchivalStatus;
+import com.dalab.autoarchival.model.ArchivalTaskEntity;
+import com.dalab.autoarchival.repository.ArchivalTaskRepository;
+import com.dalab.autoarchival.service.IArchivalConfigService;
+import com.dalab.autoarchival.service.IArchivalTaskService;
+
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service("archivalTaskService") // Specify bean name
 @RequiredArgsConstructor
@@ -179,5 +188,38 @@ public class ArchivalTaskServiceImpl implements IArchivalTaskService {
                 .requestedAt(savedTask.getLastRestoreRequestedAt())
                 .message("Restore process initiated.")
                 .build();
+    }
+
+    @Override
+    public void processArchivalAction(java.util.Map<String, Object> event) {
+        // Extract relevant information from the event
+        String eventId = (String) event.get("eventId");
+        String policyId = (String) event.get("policyId");
+        String actionType = (String) event.get("actionType");
+        String assetId = (String) event.get("assetId");
+        
+        log.info("Processing archival action for event: {}, policy: {}, asset: {}", eventId, policyId, assetId);
+        
+        try {
+            // Create an archival scope with the asset ID
+            ArchivalTaskRequest.ArchivalScope scope = ArchivalTaskRequest.ArchivalScope.builder()
+                    .assetIds(java.util.List.of(assetId))
+                    .build();
+            
+            // Create an archival task request based on the policy action
+            ArchivalTaskRequest request = ArchivalTaskRequest.builder()
+                    .taskName("Auto-archival from policy " + policyId)
+                    .scope(scope)
+                    .justification("Automated archival triggered by policy engine")
+                    .build();
+            
+            // Submit the archival task
+            ArchivalTaskResponse response = submitArchivalTask(request);
+            log.info("Successfully created archival task {} for event {}", response.getTaskId(), eventId);
+            
+        } catch (Exception e) {
+            log.error("Failed to process archival action for event {}: {}", eventId, e.getMessage(), e);
+            throw new RuntimeException("Failed to process archival action", e);
+        }
     }
 } 

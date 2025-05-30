@@ -1,10 +1,11 @@
 package com.dalab.autolabel.client.rest.dto;
 
 import java.time.LocalDateTime;
-import lombok.Data;
-import lombok.NoArgsConstructor;
+
 import lombok.AllArgsConstructor;
 import lombok.Builder;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
 /**
  * Response DTO after submitting labeling feedback.
@@ -20,5 +21,10 @@ public class LabelingFeedbackResponse {
     private String status; // e.g., "RECEIVED", "PROCESSED", "ERROR"
     private String message;
     private LocalDateTime receivedAt;
+    
+    /**
+     * Timestamp when the feedback was processed.
+     */
+    private LocalDateTime processedAt;
 
 } 

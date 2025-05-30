@@ -1,5 +1,7 @@
 package com.dalab.autoarchival.kafka.consumer;
 
+import java.util.Map;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -9,7 +11,6 @@ import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
 import com.dalab.autoarchival.service.IArchivalTaskService;
-import com.dalab.event.proto.PolicyActionEvent;
 
 @Component
 public class PolicyActionEventListener {
@@ -23,34 +24,35 @@ public class PolicyActionEventListener {
     }
 
     @KafkaListener(
-            topics = "#{'${app.kafka.topic.policy-action-event}'}",
-            groupId = "#{'${spring.kafka.consumer.group-id}'}"
-            // containerFactory = "policyActionKafkaListenerContainerFactory" // If a custom factory is needed
+            topics = "${dalab.kafka.topics.policy-actions}",
+            groupId = "${spring.kafka.consumer.group-id}"
     )
     public void handlePolicyActionEvent(
-            @Payload PolicyActionEvent event,
+            @Payload Map<String, Object> event,
             @Header(KafkaHeaders.RECEIVED_TOPIC) String topic,
             @Header(KafkaHeaders.RECEIVED_PARTITION) int partition,
             @Header(KafkaHeaders.OFFSET) long offset
     ) {
+        String eventId = (String) event.get("eventId");
+        String policyId = (String) event.get("policyId");
+        String actionType = (String) event.get("actionType");
+        
         LOGGER.info(
-                "Received PolicyActionEvent on topic: {}, partition: {}, offset: {}: {}. Policy ID: {}, Action: {}",
-                topic, partition, offset, event.getEventId(), event.getPolicyId(), event.getPolicyActionType()
+                "Received PolicyActionEvent on topic: {}, partition: {}, offset: {}. Event ID: {}, Policy ID: {}, Action: {}",
+                topic, partition, offset, eventId, policyId, actionType
         );
 
-        // Example: Filter for relevant actions, e.g., if action type is "ARCHIVE"
-        // This depends on how PolicyActionEvent is structured and what action types are defined.
-        // For now, we'll assume the service layer handles relevance.
-        // if ("ARCHIVE".equals(event.getPolicyActionType().toString())) { // Example check
+        // Filter for archival-related actions
+        if ("ARCHIVE".equals(actionType) || "AUTO_ARCHIVE".equals(actionType)) {
             try {
                 archivalTaskService.processArchivalAction(event);
-                LOGGER.debug("Successfully triggered archival processing for eventId: {}", event.getEventId());
+                LOGGER.debug("Successfully triggered archival processing for eventId: {}", eventId);
             } catch (Exception e) {
-                LOGGER.error("Error processing PolicyActionEvent for archival (eventId: {}): {}", event.getEventId(), e.getMessage(), e);
+                LOGGER.error("Error processing PolicyActionEvent for archival (eventId: {}): {}", eventId, e.getMessage(), e);
                 // TODO: Implement proper error handling and dead-letter queue (DLQ) strategy
             }
-        // } else {
-        //     LOGGER.debug("Skipping PolicyActionEvent with action type: {} for eventId: {}", event.getPolicyActionType(), event.getEventId());
-        // }
+        } else {
+            LOGGER.debug("Skipping PolicyActionEvent with action type: {} for eventId: {}", actionType, eventId);
+        }
     }
 } 

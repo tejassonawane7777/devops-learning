@@ -2,6 +2,9 @@
 // This build file adds autodelete-specific dependencies
 
 dependencies {
+    // da-protos common entities and utilities
+    implementation(project(":da-protos"))
+    
     // Cloud Storage SDKs for deletion operations
     implementation("software.amazon.awssdk:s3:2.20.162")
     implementation("com.azure:azure-storage-blob:12.23.0")

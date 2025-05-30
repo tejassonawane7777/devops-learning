@@ -1,38 +1,48 @@
 package com.dalab.autocompliance.service.impl;
 
-import com.dalab.autocompliance.dto.*;
-import com.dalab.autocompliance.model.entity.ComplianceGeneratedReportEntity;
-import com.dalab.autocompliance.model.entity.ComplianceReportDefinitionEntity;
-import com.dalab.autocompliance.model.entity.ComplianceReportJobEntity;
-import com.dalab.autocompliance.model.entity.ComplianceControlEntity;
-import com.dalab.autocompliance.model.entity.ControlEvaluationJobEntity;
-import com.dalab.autocompliance.model.mapper.ComplianceGeneratedReportMapper;
-import com.dalab.autocompliance.model.mapper.ComplianceReportDefinitionMapper;
-import com.dalab.autocompliance.model.mapper.ComplianceReportJobMapper;
-import com.dalab.autocompliance.model.mapper.ComplianceControlMapper;
-import com.dalab.autocompliance.model.mapper.ControlEvaluationJobMapper;
-import com.dalab.autocompliance.model.repository.ComplianceGeneratedReportRepository;
-import com.dalab.autocompliance.model.repository.ComplianceReportDefinitionRepository;
-import com.dalab.autocompliance.model.repository.ComplianceReportJobRepository;
-import com.dalab.autocompliance.model.repository.ComplianceControlRepository;
-import com.dalab.autocompliance.model.repository.ControlEvaluationJobRepository;
-import com.dalab.autocompliance.service.IComplianceService;
-import com.dalab.autocompliance.service.exception.ReportDefinitionNotFoundException;
-import com.dalab.autocompliance.service.exception.ReportJobNotFoundException;
-import com.dalab.autocompliance.service.exception.GeneratedReportNotFoundException;
-import com.dalab.autocompliance.service.exception.ControlNotFoundException;
-import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
+
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.dalab.autocompliance.dto.AssetComplianceStatusDTO;
+import com.dalab.autocompliance.dto.ComplianceControlDTO;
+import com.dalab.autocompliance.dto.ComplianceReportDTO;
+import com.dalab.autocompliance.dto.ComplianceReportDefinitionDTO;
+import com.dalab.autocompliance.dto.ControlEvaluationRequestDTO;
+import com.dalab.autocompliance.dto.ControlEvaluationResponseDTO;
+import com.dalab.autocompliance.dto.ReportGenerationRequestDTO;
+import com.dalab.autocompliance.dto.ReportGenerationResponseDTO;
+import com.dalab.autocompliance.dto.ReportJobStatusDTO;
+import com.dalab.autocompliance.model.entity.ComplianceControlEntity;
+import com.dalab.autocompliance.model.entity.ComplianceGeneratedReportEntity;
+import com.dalab.autocompliance.model.entity.ComplianceReportDefinitionEntity;
+import com.dalab.autocompliance.model.entity.ComplianceReportJobEntity;
+import com.dalab.autocompliance.model.entity.ControlEvaluationJobEntity;
+import com.dalab.autocompliance.model.mapper.ComplianceControlMapper;
+import com.dalab.autocompliance.model.mapper.ComplianceGeneratedReportMapper;
+import com.dalab.autocompliance.model.mapper.ComplianceReportDefinitionMapper;
+import com.dalab.autocompliance.model.mapper.ComplianceReportJobMapper;
+import com.dalab.autocompliance.model.mapper.ControlEvaluationJobMapper;
+import com.dalab.autocompliance.model.repository.ComplianceControlRepository;
+import com.dalab.autocompliance.model.repository.ComplianceGeneratedReportRepository;
+import com.dalab.autocompliance.model.repository.ComplianceReportDefinitionRepository;
+import com.dalab.autocompliance.model.repository.ComplianceReportJobRepository;
+import com.dalab.autocompliance.model.repository.ControlEvaluationJobRepository;
+import com.dalab.autocompliance.service.IComplianceService;
+import com.dalab.autocompliance.service.exception.ControlNotFoundException;
+import com.dalab.autocompliance.service.exception.GeneratedReportNotFoundException;
+import com.dalab.autocompliance.service.exception.ReportDefinitionNotFoundException;
+import com.dalab.autocompliance.service.exception.ReportJobNotFoundException;
+
+import jakarta.annotation.PostConstruct;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service("complianceService")
 @RequiredArgsConstructor
@@ -296,6 +306,19 @@ public class ComplianceServiceImpl implements IComplianceService {
                     log.warn("Control ID '{}' not found.", controlId);
                     return new ControlNotFoundException("Control ID " + controlId + " not found.");
                 });
-        // ... rest of the method
+        
+        // Create and save the evaluation job
+        ControlEvaluationJobEntity jobEntity = controlEvaluationJobMapper.fromRequestDto(request, controlId);
+        jobEntity = controlEvaluationJobRepository.save(jobEntity);
+        
+        log.info("Created control evaluation job {} for control {}", jobEntity.getJobId(), controlId);
+        
+        // TODO: Implement actual control evaluation logic
+        // This would typically involve:
+        // 1. Fetching relevant assets based on request parameters
+        // 2. Applying the control's evaluation logic
+        // 3. Updating the job status and results
+        
+        return controlEvaluationJobMapper.toResponseDto(jobEntity);
     }
 } 
