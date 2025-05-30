@@ -5,6 +5,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.scheduling.annotation.Async;
@@ -13,20 +15,35 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.dalab.reporting.common.exception.BadRequestException;
 import com.dalab.reporting.common.exception.ResourceNotFoundException;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.dalab.reporting.dto.GeneratedReportOutputDTO;
+import com.dalab.reporting.dto.ReportDefinitionDTO;
+import com.dalab.reporting.dto.ReportGenerationRequestDTO;
+import com.dalab.reporting.mapper.ReportMapper;
+import com.dalab.reporting.model.GeneratedReport;
+import com.dalab.reporting.model.ReportDefinition;
+import com.dalab.reporting.model.ReportStatus;
+import com.dalab.reporting.repository.GeneratedReportRepository;
+import com.dalab.reporting.repository.ReportDefinitionRepository;
+import com.dalab.reporting.service.IReportService;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class ReportService implements IReportService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReportService.class);
 
     private final ReportDefinitionRepository reportDefinitionRepository;
     private final GeneratedReportRepository generatedReportRepository;
     private final ReportMapper reportMapper;
     // In a real app, this might be a ApplicationEventPublisher to trigger async job via Spring Events
     // private final ApplicationEventPublisher eventPublisher;
+
+    public ReportService(ReportDefinitionRepository reportDefinitionRepository,
+                        GeneratedReportRepository generatedReportRepository,
+                        ReportMapper reportMapper) {
+        this.reportDefinitionRepository = reportDefinitionRepository;
+        this.generatedReportRepository = generatedReportRepository;
+        this.reportMapper = reportMapper;
+    }
 
     @Override
     @Transactional
@@ -199,5 +216,15 @@ public class ReportService implements IReportService {
     @Transactional(readOnly = true)
     public Page<GeneratedReportOutputDTO> getAllGeneratedReports(Pageable pageable) {
         return generatedReportRepository.findAll(pageable).map(reportMapper::toDTO);
+    }
+
+    @Override
+    @Transactional
+    public GeneratedReportOutputDTO regenerateReport(UUID reportId, UUID triggeredByUserId) {
+        GeneratedReport existingReport = generatedReportRepository.findById(reportId)
+                .orElseThrow(() -> new ResourceNotFoundException("GeneratedReport", "id", reportId));
+        
+        // Create a new report generation based on the existing report's definition
+        return createAndQueueReportGeneration(existingReport.getReportDefinition(), null, triggeredByUserId);
     }
 } 

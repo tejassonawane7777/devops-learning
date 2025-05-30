@@ -6,6 +6,9 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import com.dalab.reporting.dto.NotificationPreferenceDTO;
+import com.dalab.reporting.dto.NotificationRequestDTO;
+
 public interface INotificationService {
 
     // Notification Preference Management

@@ -8,6 +8,10 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import com.dalab.reporting.model.GeneratedReport;
+import com.dalab.reporting.model.ReportDefinition;
+import com.dalab.reporting.model.ReportStatus;
+
 @Repository
 public interface GeneratedReportRepository extends JpaRepository<GeneratedReport, UUID>, JpaSpecificationExecutor<GeneratedReport> {
     Page<GeneratedReport> findByReportDefinition(ReportDefinition reportDefinition, Pageable pageable);

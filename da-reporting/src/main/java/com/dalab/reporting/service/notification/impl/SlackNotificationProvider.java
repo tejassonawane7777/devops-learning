@@ -4,11 +4,17 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 
+import com.dalab.reporting.dto.NotificationRequestDTO;
+import com.dalab.reporting.model.NotificationChannel;
+import com.dalab.reporting.model.UserNotificationPreference;
+import com.dalab.reporting.service.notification.INotificationProvider;
 import com.slack.api.Slack;
 import com.slack.api.methods.MethodsClient;
 import com.slack.api.methods.SlackApiException;
@@ -17,11 +23,10 @@ import com.slack.api.model.block.LayoutBlock;
 import com.slack.api.model.block.SectionBlock;
 import com.slack.api.model.block.composition.MarkdownTextObject;
 
-import lombok.extern.slf4j.Slf4j;
-
 @Service
-@Slf4j
-public class SlackNotificationProvider implements ISlackNotificationProvider {
+public class SlackNotificationProvider implements INotificationProvider {
+
+    private static final Logger log = LoggerFactory.getLogger(SlackNotificationProvider.class);
 
     private final MethodsClient slackClient;
 

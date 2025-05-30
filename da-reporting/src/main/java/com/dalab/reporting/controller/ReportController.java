@@ -21,10 +21,10 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.dalab.common.security.SecurityUtils;
 import com.dalab.reporting.dto.GeneratedReportOutputDTO;
 import com.dalab.reporting.dto.ReportDefinitionDTO;
 import com.dalab.reporting.dto.ReportGenerationRequestDTO;
-import com.dalab.reporting.security.SecurityUtils;
 import com.dalab.reporting.service.IReportService;
 
 import jakarta.validation.Valid;

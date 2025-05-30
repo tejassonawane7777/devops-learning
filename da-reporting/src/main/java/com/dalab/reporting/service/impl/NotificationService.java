@@ -7,6 +7,8 @@ import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -15,15 +17,20 @@ import org.springframework.util.CollectionUtils;
 
 import com.dalab.reporting.common.exception.BadRequestException;
 import com.dalab.reporting.common.exception.ResourceNotFoundException;
-
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import com.dalab.reporting.dto.NotificationPreferenceDTO;
+import com.dalab.reporting.dto.NotificationRequestDTO;
+import com.dalab.reporting.mapper.NotificationPreferenceMapper;
+import com.dalab.reporting.model.NotificationChannel;
+import com.dalab.reporting.model.UserNotificationPreference;
+import com.dalab.reporting.repository.UserNotificationPreferenceRepository;
+import com.dalab.reporting.service.INotificationService;
+import com.dalab.reporting.service.notification.INotificationProvider;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class NotificationService implements INotificationService {
 
+    private static final Logger log = LoggerFactory.getLogger(NotificationService.class);
+    
     private final UserNotificationPreferenceRepository preferenceRepository;
     private final NotificationPreferenceMapper preferenceMapper;
     private final Map<NotificationChannel, INotificationProvider> notificationProviders;

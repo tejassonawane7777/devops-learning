@@ -2,6 +2,9 @@
 // This build file adds reporting-specific dependencies
 
 dependencies {
+    // DA-Protos common entities and utilities
+    implementation(project(":da-protos"))
+    
     // Email and notification dependencies
     implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation("com.slack.api:slack-api-client:1.38.0")

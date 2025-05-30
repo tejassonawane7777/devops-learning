@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import com.dalab.reporting.model.NotificationChannel;
+import com.dalab.reporting.model.UserNotificationPreference;
+
 @Repository
 public interface UserNotificationPreferenceRepository extends JpaRepository<UserNotificationPreference, UUID>, JpaSpecificationExecutor<UserNotificationPreference> {
     List<UserNotificationPreference> findByUserId(UUID userId);

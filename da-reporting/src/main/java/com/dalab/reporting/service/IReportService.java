@@ -22,6 +22,7 @@ public interface IReportService {
     // Report Generation & Retrieval
     GeneratedReportOutputDTO generateReport(String reportKey, ReportGenerationRequestDTO requestDTO, UUID triggeredByUserId);
     GeneratedReportOutputDTO generateReport(UUID reportDefinitionId, ReportGenerationRequestDTO requestDTO, UUID triggeredByUserId);
+    GeneratedReportOutputDTO regenerateReport(UUID reportId, UUID triggeredByUserId);
     GeneratedReportOutputDTO getGeneratedReportById(UUID generatedReportId);
     Page<GeneratedReportOutputDTO> getGeneratedReportsByReportKey(String reportKey, Pageable pageable);
     Page<GeneratedReportOutputDTO> getAllGeneratedReports(Pageable pageable);

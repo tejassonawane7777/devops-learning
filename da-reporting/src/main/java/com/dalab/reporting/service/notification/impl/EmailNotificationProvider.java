@@ -1,5 +1,8 @@
 package com.dalab.reporting.service.notification.impl;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.MailException;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -7,15 +10,18 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
+import com.dalab.reporting.dto.NotificationRequestDTO;
+import com.dalab.reporting.model.NotificationChannel;
+import com.dalab.reporting.model.UserNotificationPreference;
+import com.dalab.reporting.service.notification.INotificationProvider;
+
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
-import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
-public class EmailNotificationProvider implements IEmailNotificationProvider {
+public class EmailNotificationProvider implements INotificationProvider {
+
+    private static final Logger log = LoggerFactory.getLogger(EmailNotificationProvider.class);
 
     private final JavaMailSender mailSender;
 
@@ -26,6 +32,11 @@ public class EmailNotificationProvider implements IEmailNotificationProvider {
     // This could be from UserNotificationPreference.channelConfiguration, 
     // or by calling a central User Profile service if one exists.
     private static final String DEFAULT_USER_EMAIL_KEY = "emailAddress"; // Key in UserNotificationPreference.channelConfiguration
+
+    @Autowired
+    public EmailNotificationProvider(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
 
     @Override
     public NotificationChannel getChannelType() {

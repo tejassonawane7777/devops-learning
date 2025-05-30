@@ -1,5 +1,6 @@
 package com.dalab.reporting.service.notification;
 
+import com.dalab.reporting.dto.NotificationRequestDTO;
 import com.dalab.reporting.model.NotificationChannel;
 import com.dalab.reporting.model.UserNotificationPreference;
 
