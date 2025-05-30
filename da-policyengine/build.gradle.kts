@@ -3,11 +3,11 @@
 
 dependencies {
     // Easy Rules engine for policy evaluation
-    implementation("org.jeasy:easy-rules-core:4.2.0")
-    implementation("org.jeasy:easy-rules-mvel:4.2.0")
+    implementation("org.jeasy:easy-rules-core:4.1.0")
+    implementation("org.jeasy:easy-rules-mvel:4.1.0")
     
     // Additional dependencies specific to da-policyengine
-    implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
+    implementation("org.springframework.cloud:spring-cloud-starter-openfeign:4.1.1")
 }
 
 // Configure main application class

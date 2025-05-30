@@ -7,6 +7,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -23,7 +24,7 @@ import com.dalab.common.model.entity.Label;
  * @since 1.0
  */
 @Repository
-public interface ILabelRepository extends JpaRepository<Label, UUID> {
+public interface ILabelRepository extends JpaRepository<Label, UUID>, JpaSpecificationExecutor<Label> {
 
     /**
      * Find label by name
@@ -32,6 +33,31 @@ public interface ILabelRepository extends JpaRepository<Label, UUID> {
      * @return optional label
      */
     Optional<Label> findByLabelName(String labelName);
+
+    /**
+     * Find labels by label names
+     * 
+     * @param labelNames the list of label names
+     * @return list of labels matching the names
+     */
+    List<Label> findByLabelNameIn(List<String> labelNames);
+
+    /**
+     * Find label IDs by label names
+     * 
+     * @param labelNames the list of label names
+     * @return list of label IDs matching the names
+     */
+    @Query("SELECT l.labelId FROM Label l WHERE l.labelName IN :labelNames")
+    List<UUID> findLabelIdsByLabelNames(@Param("labelNames") List<String> labelNames);
+
+    /**
+     * Find labels by category
+     * 
+     * @param labelCategory the label category
+     * @return list of labels in the specified category
+     */
+    List<Label> findByLabelCategory(String labelCategory);
 
     /**
      * Find labels by category

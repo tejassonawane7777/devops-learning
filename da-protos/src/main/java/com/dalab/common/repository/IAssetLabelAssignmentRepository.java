@@ -1,7 +1,10 @@
 package com.dalab.common.repository;
 
-import com.dalab.common.model.entity.AssetLabelAssignment;
-import com.dalab.common.model.entity.AssetLabelAssignmentId;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -10,9 +13,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
-import java.time.Instant;
-import java.util.List;
-import java.util.UUID;
+import com.dalab.common.model.entity.Asset;
+import com.dalab.common.model.entity.AssetLabelAssignment;
+import com.dalab.common.model.entity.AssetLabelAssignmentId;
+import com.dalab.common.model.entity.Label;
 
 /**
  * Spring Data JPA repository for the {@link AssetLabelAssignment} entity.
@@ -33,6 +37,31 @@ public interface IAssetLabelAssignmentRepository extends JpaRepository<AssetLabe
      * @return list of label assignments for the asset
      */
     List<AssetLabelAssignment> findByAssetId(UUID assetId);
+
+    /**
+     * Find all label assignments for a specific asset (using asset ID property)
+     * 
+     * @param assetId the asset ID
+     * @return list of label assignments for the asset
+     */
+    List<AssetLabelAssignment> findByAssetAssetId(UUID assetId);
+
+    /**
+     * Find assignment by asset and label entities
+     * 
+     * @param asset the asset entity
+     * @param label the label entity
+     * @return optional assignment
+     */
+    Optional<AssetLabelAssignment> findByAssetAndLabel(Asset asset, Label label);
+
+    /**
+     * Find all assignments for a specific label entity
+     * 
+     * @param label the label entity
+     * @return list of assignments for the label
+     */
+    List<AssetLabelAssignment> findByLabel(Label label);
 
     /**
      * Find all assets assigned to a specific label
@@ -133,6 +162,14 @@ public interface IAssetLabelAssignmentRepository extends JpaRepository<AssetLabe
      * @return number of assets assigned to the label
      */
     long countByLabelId(UUID labelId);
+
+    /**
+     * Count assignments for a specific label entity
+     * 
+     * @param label the label entity
+     * @return number of assets assigned to the label
+     */
+    long countByLabel(Label label);
 
     /**
      * Count assignments by source

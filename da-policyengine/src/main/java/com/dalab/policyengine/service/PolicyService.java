@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -13,12 +14,23 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import com.dalab.policyengine.common.ConflictException;
-import com.dalab.policyengine.common.ResourceNotFoundException;
+// Add missing JPA criteria import
+import jakarta.persistence.criteria.Predicate;
+
+// Add missing entity imports
+import com.dalab.policyengine.model.Policy;
+import com.dalab.policyengine.model.PolicyStatus;
+
+// Add missing DTO imports
 import com.dalab.policyengine.dto.PolicyInputDTO;
 import com.dalab.policyengine.dto.PolicyOutputDTO;
-import com.dalab.policyengine.model.PolicyStatus;
+import com.dalab.policyengine.dto.PolicySummaryDTO;
+
+// Add missing service imports
+import com.dalab.policyengine.mapper.PolicyMapper;
 import com.dalab.policyengine.repository.PolicyRepository;
+import com.dalab.policyengine.common.ConflictException;
+import com.dalab.policyengine.common.ResourceNotFoundException;
 
 @Service
 @Transactional

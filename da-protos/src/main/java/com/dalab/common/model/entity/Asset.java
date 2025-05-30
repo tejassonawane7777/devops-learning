@@ -78,6 +78,33 @@ public class Asset {
     private String serviceType;
 
     /**
+     * Asset type for catalog classification (e.g., 'TABLE', 'BUCKET', 'DATABASE')
+     */
+    @Size(max = 50, message = "Asset type cannot exceed 50 characters")
+    @Column(name = "asset_type", length = 50)
+    private String assetType;
+
+    /**
+     * Native asset identifier in the source system
+     */
+    @Size(max = 500, message = "Native asset ID cannot exceed 500 characters")
+    @Column(name = "native_asset_id", length = 500)
+    private String nativeAssetId;
+
+    /**
+     * Cloud region where the asset is located
+     */
+    @Size(max = 50, message = "Region cannot exceed 50 characters")
+    @Column(name = "region", length = 50)
+    private String region;
+
+    /**
+     * Cloud connection ID used to discover this asset
+     */
+    @Column(name = "cloud_connection_id", columnDefinition = "UUID")
+    private UUID cloudConnectionId;
+
+    /**
      * Business name or user-defined alias for the asset
      */
     @Size(max = 255, message = "Asset name cannot exceed 255 characters")
@@ -91,11 +118,31 @@ public class Asset {
     private String description;
 
     /**
+     * Business metadata provided by users
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "business_metadata", columnDefinition = "jsonb")
+    private Map<String, Object> businessMetadataJson;
+
+    /**
      * Technical details (schema, size, creation date, last modified, region, etc.)
      */
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "technical_metadata", columnDefinition = "jsonb")
     private Map<String, Object> technicalMetadata;
+
+    /**
+     * Additional details in JSON format
+     */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "details_json", columnDefinition = "jsonb")
+    private Map<String, Object> detailsJson;
+
+    /**
+     * User who created this asset record
+     */
+    @Column(name = "created_by_user_id", columnDefinition = "UUID")
+    private UUID createdByUserId;
 
     /**
      * Timestamp when DALab first discovered this asset
@@ -104,10 +151,22 @@ public class Asset {
     private Instant dalabDiscoveredTs;
 
     /**
+     * Alternative name for discovered timestamp
+     */
+    @Column(name = "discovered_at")
+    private Instant discoveredAt;
+
+    /**
      * Timestamp when DALab last scanned/updated this asset's metadata
      */
     @Column(name = "dalab_last_scanned_ts")
     private Instant dalabLastScannedTs;
+
+    /**
+     * Alternative name for last scanned timestamp
+     */
+    @Column(name = "last_scanned_at")
+    private Instant lastScannedAt;
 
     /**
      * Usage information (e.g., last access timestamp, access frequency)

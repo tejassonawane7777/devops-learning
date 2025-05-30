@@ -1,14 +1,10 @@
 package com.dalab.catalog.service;
 
-import com.dalab.catalog.common.ConflictException;
-import com.dalab.catalog.common.ResourceNotFoundException;
-import com.dalab.catalog.dto.TaxonomyLabelDTO;
-import com.dalab.catalog.mapper.LabelTaxonomyMapper;
-import com.dalab.catalog.model.Label;
-import com.dalab.catalog.repository.LabelRepository;
-import com.dalab.catalog.repository.AssetLabelAssignmentRepository;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
-import jakarta.persistence.criteria.Predicate;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,10 +16,15 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
+import com.dalab.catalog.common.ConflictException;
+import com.dalab.catalog.common.ResourceNotFoundException;
+import com.dalab.catalog.dto.TaxonomyLabelDTO;
+import com.dalab.catalog.mapper.LabelTaxonomyMapper;
+import com.dalab.common.model.entity.Label;
+import com.dalab.common.repository.IAssetLabelAssignmentRepository;
+import com.dalab.common.repository.ILabelRepository;
+
+import jakarta.persistence.criteria.Predicate;
 
 @Service
 @Transactional
@@ -31,14 +32,14 @@ public class LabelTaxonomyService implements ILabelTaxonomyService {
 
     private static final Logger log = LoggerFactory.getLogger(LabelTaxonomyService.class);
 
-    private final LabelRepository labelRepository;
+    private final ILabelRepository labelRepository;
     private final LabelTaxonomyMapper labelTaxonomyMapper;
-    private final AssetLabelAssignmentRepository assetLabelAssignmentRepository;
+    private final IAssetLabelAssignmentRepository assetLabelAssignmentRepository;
 
     @Autowired
-    public LabelTaxonomyService(LabelRepository labelRepository, 
+    public LabelTaxonomyService(ILabelRepository labelRepository, 
                                 LabelTaxonomyMapper labelTaxonomyMapper,
-                                AssetLabelAssignmentRepository assetLabelAssignmentRepository) {
+                                IAssetLabelAssignmentRepository assetLabelAssignmentRepository) {
         this.labelRepository = labelRepository;
         this.labelTaxonomyMapper = labelTaxonomyMapper;
         this.assetLabelAssignmentRepository = assetLabelAssignmentRepository;
@@ -96,23 +97,14 @@ public class LabelTaxonomyService implements ILabelTaxonomyService {
 
     @Override
     public TaxonomyLabelDTO updateLabel(String idOrName, TaxonomyLabelDTO labelDTO, UUID updaterUserId) {
-        Label existingLabel;
-        try {
-            UUID labelId = UUID.fromString(idOrName);
-            existingLabel = labelRepository.findById(labelId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Label", "id", idOrName));
-        } catch (IllegalArgumentException ex) {
-            existingLabel = labelRepository.findByLabelName(idOrName)
-                    .orElseThrow(() -> new ResourceNotFoundException("Label", "name", idOrName));
-        }
+        final Label existingLabel = findLabelByIdOrName(idOrName);
 
         // Check for name conflict if name is being changed
         if (StringUtils.hasText(labelDTO.getLabelName()) && !existingLabel.getLabelName().equals(labelDTO.getLabelName())) {
-            labelRepository.findByLabelName(labelDTO.getLabelName()).ifPresent(l -> {
-                if (!l.getLabelId().equals(existingLabel.getLabelId())) {
-                    throw new ConflictException("Another label with name '" + labelDTO.getLabelName() + "' already exists.");
-                }
-            });
+            Optional<Label> conflictingLabel = labelRepository.findByLabelName(labelDTO.getLabelName());
+            if (conflictingLabel.isPresent() && !conflictingLabel.get().getLabelId().equals(existingLabel.getLabelId())) {
+                throw new ConflictException("Another label with name '" + labelDTO.getLabelName() + "' already exists.");
+            }
         }
 
         labelTaxonomyMapper.updateLabelEntityFromDto(existingLabel, labelDTO);
@@ -123,15 +115,7 @@ public class LabelTaxonomyService implements ILabelTaxonomyService {
 
     @Override
     public void deleteLabel(String idOrName) {
-        Label labelToDelete;
-        try {
-            UUID labelId = UUID.fromString(idOrName);
-            labelToDelete = labelRepository.findById(labelId)
-                    .orElseThrow(() -> new ResourceNotFoundException("Label", "id", idOrName));
-        } catch (IllegalArgumentException ex) {
-            labelToDelete = labelRepository.findByLabelName(idOrName)
-                    .orElseThrow(() -> new ResourceNotFoundException("Label", "name", idOrName));
-        }
+        Label labelToDelete = findLabelByIdOrName(idOrName);
 
         // Check if the label is used in any assignments
         long usageCount = assetLabelAssignmentRepository.countByLabel(labelToDelete);
@@ -145,6 +129,18 @@ public class LabelTaxonomyService implements ILabelTaxonomyService {
         } catch (DataIntegrityViolationException e) {
             // This is a fallback, primary check is done by usageCount
             throw new ConflictException("Label '" + labelToDelete.getLabelName() + "' cannot be deleted due to existing references (e.g., assignments).");
+        }
+    }
+
+    private Label findLabelByIdOrName(String idOrName) {
+        try {
+            UUID labelId = UUID.fromString(idOrName);
+            return labelRepository.findById(labelId)
+                    .orElseThrow(() -> new ResourceNotFoundException("Label", "id", idOrName));
+        } catch (IllegalArgumentException ex) {
+            // Not a UUID, try by name
+            return labelRepository.findByLabelName(idOrName)
+                    .orElseThrow(() -> new ResourceNotFoundException("Label", "name", idOrName));
         }
     }
 } 

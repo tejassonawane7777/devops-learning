@@ -1,4 +1,4 @@
-package com.dalab.policyengine.security;
+package com.dalab.common.security;
 
 import java.util.UUID;
 
@@ -12,6 +12,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 /**
  * Utility class for Spring Security operations related to authentication and authorization.
  * Handles extraction of user information from JWT tokens issued by Keycloak.
+ * 
+ * This is a shared utility class used across all DALab microservices.
  */
 public final class SecurityUtils {
 
@@ -111,5 +113,14 @@ public final class SecurityUtils {
     public static boolean isSystemUser() {
         UUID userId = getAuthenticatedUserId();
         return SYSTEM_USER_ID.equals(userId.toString());
+    }
+
+    /**
+     * Get the system user ID constant.
+     * 
+     * @return UUID representing the system user
+     */
+    public static UUID getSystemUserId() {
+        return UUID.fromString(SYSTEM_USER_ID);
     }
 } 

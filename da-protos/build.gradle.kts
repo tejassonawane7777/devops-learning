@@ -6,8 +6,8 @@ plugins {
 }
 
 java {
-    sourceCompatibility = JavaVersion.VERSION_17
-    targetCompatibility = JavaVersion.VERSION_17
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
 }
 
 dependencyManagement {
@@ -24,7 +24,10 @@ dependencies {
     // JPA and Database dependencies for common entities
     api("org.springframework.boot:spring-boot-starter-data-jpa")
     api("org.postgresql:postgresql")
-    api("org.hibernate:hibernate-core")
+    
+    // Security dependencies for SecurityUtils
+    api("org.springframework.boot:spring-boot-starter-security")
+    api("org.springframework.boot:spring-boot-starter-oauth2-resource-server")
     
     // Validation
     api("org.springframework.boot:spring-boot-starter-validation")

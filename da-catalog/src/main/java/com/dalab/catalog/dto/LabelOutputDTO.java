@@ -19,7 +19,7 @@ public class LabelOutputDTO {
     // Fields from AssetLabelAssignment entity
     private UUID assignedByUserId; // User who assigned this label to the asset
     private Instant assignedAt;     // When this specific assignment was made
-    private Float confidenceScore;
+    private Double confidenceScore;
     private String source;          // Source of this specific assignment
 
     public LabelOutputDTO() {}
@@ -73,11 +73,11 @@ public class LabelOutputDTO {
         this.assignedAt = assignedAt;
     }
 
-    public Float getConfidenceScore() {
+    public Double getConfidenceScore() {
         return confidenceScore;
     }
 
-    public void setConfidenceScore(Float confidenceScore) {
+    public void setConfidenceScore(Double confidenceScore) {
         this.confidenceScore = confidenceScore;
     }
 

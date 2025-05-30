@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -24,7 +25,15 @@ import com.dalab.common.model.entity.Asset;
  * @since 1.0
  */
 @Repository
-public interface IAssetRepository extends JpaRepository<Asset, UUID> {
+public interface IAssetRepository extends JpaRepository<Asset, UUID>, JpaSpecificationExecutor<Asset> {
+
+    /**
+     * Find asset by native asset ID (external system identifier)
+     * 
+     * @param nativeAssetId the native asset ID
+     * @return optional asset
+     */
+    Optional<Asset> findByNativeAssetId(String nativeAssetId);
 
     /**
      * Find asset by URI
@@ -35,6 +44,15 @@ public interface IAssetRepository extends JpaRepository<Asset, UUID> {
     Optional<Asset> findByAssetUri(String assetUri);
 
     /**
+     * Find assets by cloud connection ID
+     * 
+     * @param cloudConnectionId the cloud connection ID
+     * @param pageable pagination information
+     * @return page of assets from the specified connection
+     */
+    Page<Asset> findByCloudConnectionId(UUID cloudConnectionId, Pageable pageable);
+
+    /**
      * Find assets by cloud provider
      * 
      * @param cloudProvider the cloud provider
@@ -42,6 +60,24 @@ public interface IAssetRepository extends JpaRepository<Asset, UUID> {
      * @return page of assets from the specified provider
      */
     Page<Asset> findByCloudProvider(String cloudProvider, Pageable pageable);
+
+    /**
+     * Find assets by asset type
+     * 
+     * @param assetType the asset type
+     * @param pageable pagination information
+     * @return page of assets of the specified type
+     */
+    Page<Asset> findByAssetType(String assetType, Pageable pageable);
+
+    /**
+     * Find assets by region
+     * 
+     * @param region the region
+     * @param pageable pagination information
+     * @return page of assets in the specified region
+     */
+    Page<Asset> findByRegion(String region, Pageable pageable);
 
     /**
      * Find assets by service type

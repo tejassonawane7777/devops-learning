@@ -16,6 +16,7 @@ import org.jeasy.rules.api.Rules;
 import org.jeasy.rules.api.RulesEngine;
 import org.jeasy.rules.core.DefaultRulesEngine;
 import org.jeasy.rules.mvel.MVELRule;
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
@@ -25,9 +26,25 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import com.dalab.common.protos.UUIDValue;
+import com.dalab.common.event.AssetChangeEvent;
 import com.dalab.policyengine.common.ResourceNotFoundException;
-import com.google.protobuf.Value;
+import com.dalab.policyengine.dto.PolicyEvaluationOutputDTO;
+import com.dalab.policyengine.dto.PolicyEvaluationRequestDTO;
+import com.dalab.policyengine.dto.PolicyEvaluationSummaryDTO;
+import com.dalab.policyengine.kafka.producer.PolicyActionProducer;
+import com.dalab.policyengine.mapper.PolicyMapper;
+import com.dalab.policyengine.model.Policy;
+import com.dalab.policyengine.model.PolicyEvaluation;
+import com.dalab.policyengine.model.PolicyEvaluationStatus;
+import com.dalab.policyengine.model.PolicyRule;
+import com.dalab.policyengine.model.PolicyStatus;
+import com.dalab.policyengine.repository.PolicyEvaluationRepository;
+import com.dalab.policyengine.repository.PolicyRepository;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.google.protobuf.Timestamp;
+
+import jakarta.persistence.criteria.Predicate;
 
 @Service
 @Transactional
@@ -88,14 +105,8 @@ public class PolicyEvaluationService implements IPolicyEvaluationService {
                     .description(ruleEntity.getDescription())
                     .priority(ruleEntity.getPriority())
                     .when(ruleEntity.getCondition())
-                    .then(ctx -> {
-                        ruleResults.put(ruleEntity.getName(), true);
-                        log.debug("Rule '{}' evaluated to true for asset {}", ruleEntity.getName(), evaluationRequest.getTargetAssetId());
-                    })
-                    .otherwise(ctx -> {
-                        ruleResults.put(ruleEntity.getName(), false);
-                         log.debug("Rule '{}' evaluated to false for asset {}", ruleEntity.getName(), evaluationRequest.getTargetAssetId());
-                    });
+                    .then("ruleResults.put(\"" + ruleEntity.getName() + "\", true); " +
+                          "log.debug(\"Rule '{}' evaluated to true for asset {}\", \"" + ruleEntity.getName() + "\", evaluationRequest.getTargetAssetId());");
             easyRules.register(easyRule);
         }
 
@@ -126,6 +137,12 @@ public class PolicyEvaluationService implements IPolicyEvaluationService {
         }
         
         return policyMapper.toPolicyEvaluationOutputDTO(evaluation, policy.getName());
+    }
+
+    @Override
+    public PolicyEvaluationOutputDTO triggerPolicyEvaluation(UUID policyId, PolicyEvaluationRequestDTO evaluationRequest, UUID triggeredByUserId) {
+        // Delegate to the main evaluation method
+        return evaluatePolicyForAsset(policyId, evaluationRequest, triggeredByUserId);
     }
 
     private PolicyEvaluation createEvaluationRecord(Policy policy, String targetAssetId, PolicyEvaluationStatus status, UUID triggeredByUserId, Map<String, Object> details, Map<String, Object> triggeredActions) {
@@ -174,64 +191,29 @@ public class PolicyEvaluationService implements IPolicyEvaluationService {
         final String effectiveAssetId = assetData.getOrDefault("id", assetId).toString(); // Prefer ID from assetData if available
 
         policy.getActions().forEach((actionType, actionConfig) -> {
-            com.dalab.events.protos.PolicyActionEvent.Builder eventBuilder = com.dalab.events.protos.PolicyActionEvent.newBuilder()
-                .setPolicyId(UUIDValue.newBuilder().setValue(policy.getId().toString()).build())
-                .setAssetId(UUIDValue.newBuilder().setValue(effectiveAssetId).build())
-                .setActionType(actionType)
-                .setEventTimestamp(eventTimestamp);
+            // For now, create a simple map-based event instead of protobuf until we add the protobuf definitions
+            Map<String, Object> policyActionEvent = new HashMap<>();
+            policyActionEvent.put("policyId", policy.getId().toString());
+            policyActionEvent.put("assetId", effectiveAssetId);
+            policyActionEvent.put("actionType", actionType);
+            policyActionEvent.put("timestamp", now.toString());
             
             if (evaluationId != null) {
-                eventBuilder.setEvaluationId(UUIDValue.newBuilder().setValue(evaluationId.toString()).build());
+                policyActionEvent.put("evaluationId", evaluationId.toString());
             }
-            // TODO: Consider setting triggered_by_event_id if the original AssetChangeEvent ID is available here.
-
+            
             if (actionConfig instanceof Map) {
-                ((Map<String, Object>) actionConfig).forEach((key, value) -> {
-                    Value.Builder valueBuilder = Value.newBuilder();
-                    if (value instanceof String) {
-                        valueBuilder.setStringValue((String) value);
-                    } else if (value instanceof Number) {
-                        valueBuilder.setNumberValue(((Number) value).doubleValue());
-                    } else if (value instanceof Boolean) {
-                        valueBuilder.setBoolValue((Boolean) value);
-                    // Add other primitive types if necessary (e.g., lists, structs)
-                    } else if (value == null) {
-                        valueBuilder.setNullValue(com.google.protobuf.NullValue.NULL_VALUE);
-                    } else {
-                        try {
-                            // For lists or nested maps, convert to Struct or serialize to JSON string
-                            if (value instanceof List || value instanceof Map) {
-                                com.google.protobuf.Struct.Builder structBuilder = com.google.protobuf.Struct.newBuilder();
-                                // This is a simplified conversion to Struct; a recursive helper would be better for deep structures.
-                                // For now, just serializing complex types to JSON string within the Value.
-                                valueBuilder.setStringValue(objectMapper.writeValueAsString(value)); 
-                            } else {
-                                valueBuilder.setStringValue(objectMapper.writeValueAsString(value));
-                            }
-                        } catch (Exception e) {
-                            log.warn("Could not serialize action parameter '{}' to Protobuf Value for action '{}': {}. Using toString().", key, actionType, e.getMessage());
-                            valueBuilder.setStringValue(value.toString()); // Fallback
-                        }
-                    }
-                    eventBuilder.putActionParameters(key, valueBuilder.build());
-                });
-            } else if (actionConfig != null) { // Handle cases where actionConfig is a single primitive value
-                 Value.Builder valueBuilder = Value.newBuilder();
-                 if (actionConfig instanceof String) {
-                    valueBuilder.setStringValue((String) actionConfig);
-                 } else if (actionConfig instanceof Number) {
-                    valueBuilder.setNumberValue(((Number) actionConfig).doubleValue());
-                 } else if (actionConfig instanceof Boolean) {
-                    valueBuilder.setBoolValue((Boolean) actionConfig);
-                 } else {
-                    valueBuilder.setStringValue(actionConfig.toString());
-                 }
-                 eventBuilder.putActionParameters("value", valueBuilder.build()); // Default key "value"
+                policyActionEvent.put("actionParameters", actionConfig);
+            } else if (actionConfig != null) {
+                policyActionEvent.put("actionParameters", Map.of("value", actionConfig));
             }
 
-            policyActionProducer.sendPolicyActionEvent(eventBuilder.build());
+            // TODO: Replace with actual protobuf-based PolicyActionEvent when protobuf definitions are added
+            log.info("Policy action event (simplified): {}", policyActionEvent);
+            policyActionProducer.sendPolicyActionEvent(policyActionEvent);
+            
             executedActionsSummary.put(actionType, actionConfig);
-            log.debug("Sent PolicyActionEvent for actionType: {} with assetId: {}", actionType, effectiveAssetId);
+            log.debug("Created PolicyActionEvent for actionType: {} with assetId: {}", actionType, effectiveAssetId);
         });
 
         return executedActionsSummary;
@@ -287,8 +269,8 @@ public class PolicyEvaluationService implements IPolicyEvaluationService {
 
     @Override
     public void evaluatePolicyForAssetInternal(AssetChangeEvent assetChangeEvent, UUID eventInitiatorId) {
-        String assetIdStr = assetChangeEvent.getAssetId().getValue();
-        log.info("Processing AssetChangeEvent for assetId: {}, eventType: {}", assetIdStr, assetChangeEvent.getChangeType());
+        String assetIdStr = assetChangeEvent.getAssetId();
+        log.info("Processing AssetChangeEvent for assetId: {}, eventType: {}", assetIdStr, assetChangeEvent.getEventType());
 
         List<Policy> activePolicies = policyRepository.findByStatus(PolicyStatus.ENABLED);
         if (activePolicies.isEmpty()) {

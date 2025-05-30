@@ -10,7 +10,7 @@ import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.stereotype.Component;
 
-import com.dalab.policyengine.event.AssetChangeEvent;
+import com.dalab.common.event.AssetChangeEvent;
 import com.dalab.policyengine.service.IPolicyEvaluationService;
 
 @Component
@@ -36,8 +36,8 @@ public class AssetChangeEventListener {
             @Header(KafkaHeaders.OFFSET) long offset
     ) {
         LOGGER.info(
-                "Received AssetChangeEvent on topic: {}, partition: {}, offset: {}: Asset ID: {}, ChangeType: {}",
-                topic, partition, offset, event.getAssetId().getValue(), event.getChangeType()
+                "Received AssetChangeEvent on topic: {}, partition: {}, offset: {}: Asset ID: {}, EventType: {}",
+                topic, partition, offset, event.getAssetId(), event.getEventType()
         );
 
         try {
@@ -51,10 +51,10 @@ public class AssetChangeEventListener {
                 }
             }
             policyEvaluationService.evaluatePolicyForAssetInternal(event, initiatorUuid);
-            LOGGER.debug("Successfully processed AssetChangeEvent for assetId: {}", event.getAssetId().getValue());
+            LOGGER.debug("Successfully processed AssetChangeEvent for assetId: {}", event.getAssetId());
         } catch (Exception e) {
             // TODO: Implement proper error handling and dead-letter queue (DLQ) strategy
-            LOGGER.error("Error processing AssetChangeEvent for assetId: {}. Error: {}", event.getAssetId().getValue(), e.getMessage(), e);
+            LOGGER.error("Error processing AssetChangeEvent for assetId: {}. Error: {}", event.getAssetId(), e.getMessage(), e);
             // Depending on the error, you might rethrow to trigger Kafka's error handlers, or send to DLQ
         }
     }

@@ -1,13 +1,13 @@
 package com.dalab.policyengine.kafka.producer;
 
+import java.util.Map;
+
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
-
-// Import Protobuf PolicyActionEvent
-import com.dalab.events.protos.PolicyActionEvent;
 
 @Service
 public class PolicyActionProducer {
@@ -17,26 +17,26 @@ public class PolicyActionProducer {
     @Value("${app.kafka.topic.policy-action-event:policy-action-events}")
     private String policyActionEventTopic;
 
-    // Update KafkaTemplate to use Protobuf PolicyActionEvent type
-    private final KafkaTemplate<String, PolicyActionEvent> kafkaTemplate;
-    // ObjectMapper no longer needed for sending this event
-    // private final ObjectMapper objectMapper;
+    // Use generic KafkaTemplate since we're sending Map-based events for now
+    private final KafkaTemplate<String, Object> kafkaTemplate;
 
     @Autowired
-    public PolicyActionProducer(KafkaTemplate<String, PolicyActionEvent> kafkaTemplate) {
+    public PolicyActionProducer(KafkaTemplate<String, Object> kafkaTemplate) {
         this.kafkaTemplate = kafkaTemplate;
-        // this.objectMapper = objectMapper;
     }
 
-    // Update method to accept Protobuf PolicyActionEvent
-    public void sendPolicyActionEvent(PolicyActionEvent event) {
+    // Method to send policy action events as Map objects for now
+    public void sendPolicyActionEvent(Map<String, Object> event) {
         try {
+            String assetId = (String) event.get("assetId");
+            String actionType = (String) event.get("actionType");
             log.info("Sending PolicyActionEvent to topic '{}': AssetId={}, ActionType={}", 
-                     policyActionEventTopic, event.getAssetId().getValue(), event.getActionType());
+                     policyActionEventTopic, assetId, actionType);
             // Use assetId as key for partitioning
-            kafkaTemplate.send(policyActionEventTopic, event.getAssetId().getValue(), event);
+            kafkaTemplate.send(policyActionEventTopic, assetId, event);
         } catch (Exception e) {
-            log.error("Error sending PolicyActionEvent to Kafka for assetId {}: {}", event.getAssetId().getValue(), e.getMessage(), e);
+            String assetId = event != null ? (String) event.get("assetId") : "unknown";
+            log.error("Error sending PolicyActionEvent to Kafka for assetId {}: {}", assetId, e.getMessage(), e);
         }
     }
 } 

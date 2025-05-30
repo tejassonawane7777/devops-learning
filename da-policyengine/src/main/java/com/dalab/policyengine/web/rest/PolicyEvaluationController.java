@@ -20,10 +20,10 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
+import com.dalab.common.security.SecurityUtils;
 import com.dalab.policyengine.dto.PolicyEvaluationOutputDTO;
 import com.dalab.policyengine.dto.PolicyEvaluationRequestDTO;
 import com.dalab.policyengine.dto.PolicyEvaluationSummaryDTO;
-import com.dalab.policyengine.security.SecurityUtils;
 import com.dalab.policyengine.service.IPolicyEvaluationService;
 
 import jakarta.validation.Valid;

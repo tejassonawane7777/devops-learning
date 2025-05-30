@@ -1,10 +1,9 @@
 package com.dalab.catalog.mapper;
 
-import java.lang.classfile.Label;
-
 import org.springframework.stereotype.Component;
 
 import com.dalab.catalog.dto.TaxonomyLabelDTO;
+import com.dalab.common.model.entity.Label;
 
 @Component
 public class LabelTaxonomyMapper {
@@ -19,8 +18,8 @@ public class LabelTaxonomyMapper {
         dto.setLabelCategory(label.getLabelCategory());
         dto.setDescription(label.getDescription());
         dto.setCreatedByUserId(label.getCreatedByUserId());
-        dto.setCreatedAt(label.getCreatedAt());
-        dto.setUpdatedAt(label.getUpdatedAt());
+        dto.setCreatedAt(label.getCreatedTs());
+        dto.setUpdatedAt(label.getLastModifiedTs());
         return dto;
     }
 

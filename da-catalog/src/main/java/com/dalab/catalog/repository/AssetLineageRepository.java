@@ -1,13 +1,13 @@
 package com.dalab.catalog.repository;
 
-import com.dalab.catalog.model.Asset;
-import com.dalab.catalog.model.AssetLineage;
+import java.util.List;
+import java.util.UUID;
+
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
-import java.util.List;
-import java.util.UUID;
+import com.dalab.catalog.model.AssetLineage;
 
 @Repository
 public interface AssetLineageRepository extends JpaRepository<AssetLineage, UUID>, JpaSpecificationExecutor<AssetLineage> {

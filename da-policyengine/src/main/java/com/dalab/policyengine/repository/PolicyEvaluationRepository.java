@@ -8,6 +8,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;
 
+import com.dalab.policyengine.model.PolicyEvaluation;
+import com.dalab.policyengine.model.PolicyEvaluationStatus;
+
 @Repository
 public interface PolicyEvaluationRepository extends JpaRepository<PolicyEvaluation, UUID>, JpaSpecificationExecutor<PolicyEvaluation> {
     Page<PolicyEvaluation> findByPolicyId(UUID policyId, Pageable pageable);

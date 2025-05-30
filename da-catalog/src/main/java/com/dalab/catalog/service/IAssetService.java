@@ -7,7 +7,10 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import com.dalab.catalog.dto.AssetInputDTO;
 import com.dalab.catalog.dto.AssetLabelsPostRequestDTO;
+import com.dalab.catalog.dto.AssetOutputDTO;
+import com.dalab.catalog.dto.LabelOutputDTO;
 import com.dalab.catalog.dto.LineageResponseDTO;
 
 public interface IAssetService {

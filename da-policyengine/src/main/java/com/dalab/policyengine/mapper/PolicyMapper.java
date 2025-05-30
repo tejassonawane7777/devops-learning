@@ -6,6 +6,19 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Component;
 
+import com.dalab.policyengine.dto.PolicyEvaluationOutputDTO;
+import com.dalab.policyengine.dto.PolicyEvaluationSummaryDTO;
+// Add missing DTO imports
+import com.dalab.policyengine.dto.PolicyInputDTO;
+import com.dalab.policyengine.dto.PolicyOutputDTO;
+import com.dalab.policyengine.dto.PolicyRuleDTO;
+import com.dalab.policyengine.dto.PolicySummaryDTO;
+// Add missing entity imports
+import com.dalab.policyengine.model.Policy;
+import com.dalab.policyengine.model.PolicyEvaluation;
+import com.dalab.policyengine.model.PolicyEvaluationStatus;
+import com.dalab.policyengine.model.PolicyRule;
+
 @Component
 public class PolicyMapper {
 

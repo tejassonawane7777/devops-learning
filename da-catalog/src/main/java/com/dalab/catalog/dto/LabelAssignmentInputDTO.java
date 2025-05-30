@@ -8,7 +8,7 @@ public class LabelAssignmentInputDTO {
     private String labelName;
     private UUID labelId;
 
-    private Float confidenceScore; // Optional
+    private Double confidenceScore; // Optional
     private String source;         // Optional, e.g., "USER_PROVIDED", "RULE_BASED"
 
     // Getters and Setters
@@ -28,11 +28,11 @@ public class LabelAssignmentInputDTO {
         this.labelId = labelId;
     }
 
-    public Float getConfidenceScore() {
+    public Double getConfidenceScore() {
         return confidenceScore;
     }
 
-    public void setConfidenceScore(Float confidenceScore) {
+    public void setConfidenceScore(Double confidenceScore) {
         this.confidenceScore = confidenceScore;
     }
 

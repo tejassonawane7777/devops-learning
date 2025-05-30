@@ -1,6 +1,19 @@
 package com.dalab.common.model.entity;
 
-import jakarta.persistence.*;
+import java.time.Instant;
+import java.util.UUID;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.Id;
+import jakarta.persistence.IdClass;
+import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
@@ -9,9 +22,6 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
-
-import java.time.Instant;
-import java.util.UUID;
 
 /**
  * DALab Asset Label Assignment Entity
@@ -56,6 +66,20 @@ public class AssetLabelAssignment {
     @NotNull(message = "Label ID is required")
     @Column(name = "label_id", columnDefinition = "UUID")
     private UUID labelId;
+
+    /**
+     * The asset entity being labeled
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "asset_id", insertable = false, updatable = false)
+    private Asset asset;
+
+    /**
+     * The label entity being applied
+     */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "label_id", insertable = false, updatable = false)
+    private Label label;
 
     /**
      * User who assigned this label. Nullable if assigned by system/automation.
@@ -201,11 +225,49 @@ public class AssetLabelAssignment {
     }
 
     /**
-     * Check if this is a low-confidence assignment (< 0.5)
+     * Check if this is a low-confidence assignment (<= 0.5)
      * 
      * @return true if low confidence, false otherwise
      */
     public boolean isLowConfidence() {
-        return hasConfidenceScore() && confidenceScore < 0.5;
+        return hasConfidenceScore() && confidenceScore <= 0.5;
+    }
+
+    /**
+     * Set the asset entity and update the assetId
+     * 
+     * @param asset the asset entity
+     */
+    public void setAsset(Asset asset) {
+        this.asset = asset;
+        this.assetId = (asset != null) ? asset.getAssetId() : null;
+    }
+
+    /**
+     * Set the label entity and update the labelId
+     * 
+     * @param label the label entity
+     */
+    public void setLabel(Label label) {
+        this.label = label;
+        this.labelId = (label != null) ? label.getLabelId() : null;
+    }
+
+    /**
+     * Get the assigned timestamp (alias for assignedTs)
+     * 
+     * @return the assigned timestamp
+     */
+    public Instant getAssignedAt() {
+        return this.assignedTs;
+    }
+
+    /**
+     * Set the assigned timestamp (alias for assignedTs)
+     * 
+     * @param assignedAt the assigned timestamp
+     */
+    public void setAssignedAt(Instant assignedAt) {
+        this.assignedTs = assignedAt;
     }
 } 

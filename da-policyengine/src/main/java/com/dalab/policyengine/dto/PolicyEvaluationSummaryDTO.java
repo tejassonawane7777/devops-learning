@@ -3,6 +3,8 @@ package com.dalab.policyengine.dto;
 import java.time.Instant;
 import java.util.UUID;
 
+import com.dalab.policyengine.model.PolicyEvaluationStatus;
+
 public class PolicyEvaluationSummaryDTO {
     private UUID id;
     private UUID policyId;

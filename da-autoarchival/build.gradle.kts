@@ -9,7 +9,7 @@ dependencies {
     implementation("com.google.cloud:google-cloud-storage:2.28.0")
     
     // Additional dependencies specific to da-autoarchival
-    implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
+    implementation("org.springframework.cloud:spring-cloud-starter-openfeign:4.1.1")
 }
 
 // Configure main application class

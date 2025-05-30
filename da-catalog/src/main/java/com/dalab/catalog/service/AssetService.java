@@ -7,22 +7,37 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-import com.dalab.catalog.common.Reso.AssetLabelAssignment;
-import com.dalab.common.protos.UUIDValue;
-import com.dalab.events.protos.AssetChangeEvent;
-import com.dalab.events.protos.ChangeType;
+import com.dalab.catalog.common.ConflictException;
+import com.dalab.catalog.common.ResourceNotFoundException;
+import com.dalab.catalog.dto.AssetInputDTO;
+import com.dalab.catalog.dto.AssetLabelsPostRequestDTO;
+import com.dalab.catalog.dto.AssetOutputDTO;
+import com.dalab.catalog.dto.LabelAssignmentInputDTO;
+import com.dalab.catalog.dto.LabelOutputDTO;
+import com.dalab.catalog.dto.LineageAssetDTO;
+import com.dalab.catalog.dto.LineageResponseDTO;
+import com.dalab.catalog.mapper.AssetMapper;
+import com.dalab.catalog.model.AssetLineage;
+import com.dalab.catalog.repository.AssetLineageRepository;
+import com.dalab.common.model.entity.Asset;
+import com.dalab.common.model.entity.AssetLabelAssignment;
+import com.dalab.common.model.entity.Label;
+import com.dalab.common.repository.IAssetLabelAssignmentRepository;
+import com.dalab.common.repository.IAssetRepository;
+import com.dalab.common.repository.ILabelRepository;
 
+import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
 
@@ -31,64 +46,38 @@ import jakarta.persistence.criteria.Subquery;
 public class AssetService implements IAssetService {
     private static final Logger log = LoggerFactory.getLogger(AssetService.class);
 
-    private final AssetRepository assetRepository;
+    private final IAssetRepository assetRepository;
     private final AssetMapper assetMapper;
-    private final LabelRepository labelRepository;
-    private final AssetLabelAssignmentRepository assetLabelAssignmentRepository;
+    private final ILabelRepository labelRepository;
+    private final IAssetLabelAssignmentRepository assetLabelAssignmentRepository;
     private final AssetLineageRepository assetLineageRepository;
-    private final KafkaTemplate<String, AssetChangeEvent> kafkaTemplate;
+    // TODO: Add back Kafka template when protobuf events are set up
+    // private final KafkaTemplate<String, AssetChangeEvent> kafkaTemplate;
 
     @Value("${dalab.kafka.topics.asset-change-events:asset-change-events}")
     private String assetChangeTopic;
 
     @Autowired
-    public AssetService(AssetRepository assetRepository, AssetMapper assetMapper, LabelRepository labelRepository,
-                        AssetLabelAssignmentRepository assetLabelAssignmentRepository,
-                        AssetLineageRepository assetLineageRepository,
-                        KafkaTemplate<String, AssetChangeEvent> kafkaTemplate) {
+    public AssetService(IAssetRepository assetRepository, AssetMapper assetMapper, ILabelRepository labelRepository,
+                        IAssetLabelAssignmentRepository assetLabelAssignmentRepository,
+                        AssetLineageRepository assetLineageRepository) {
+                        // TODO: Add back Kafka template parameter when protobuf events are set up
+                        // KafkaTemplate<String, AssetChangeEvent> kafkaTemplate) {
         this.assetRepository = assetRepository;
         this.assetMapper = assetMapper;
         this.labelRepository = labelRepository;
         this.assetLabelAssignmentRepository = assetLabelAssignmentRepository;
         this.assetLineageRepository = assetLineageRepository;
-        this.kafkaTemplate = kafkaTemplate;
+        // TODO: Add back when protobuf events are set up
+        // this.kafkaTemplate = kafkaTemplate;
     }
 
+    // TODO: Implement when protobuf events are set up
+    /*
     private void sendAssetChangeEvent(Asset asset, ChangeType changeType, String userId, Map<String, String> additionalDetails) {
-        try {
-            Instant now = Instant.now();
-            Timestamp eventTimestamp = Timestamp.newBuilder()
-                    .setSeconds(now.getEpochSecond())
-                    .setNanos(now.getNano())
-                    .build();
-
-            UUIDValue assetProtoId = UUIDValue.newBuilder().setValue(asset.getAssetId().toString()).build();
-            
-            AssetChangeEvent.Builder eventBuilder = AssetChangeEvent.newBuilder()
-                    .setAssetId(assetProtoId)
-                    .setChangeType(changeType)
-                    .setEventTimestamp(eventTimestamp)
-                    .setSourceService("da-catalog");
-
-            if (userId != null) {
-                eventBuilder.setUserId(userId);
-            }
-
-            if (additionalDetails != null) {
-                eventBuilder.putAllAdditionalDetails(additionalDetails);
-            }
-            // Consider adding a traceId if available from request headers or context
-            // eventBuilder.setTraceId(MDC.get("traceId"));
-
-
-            AssetChangeEvent event = eventBuilder.build();
-            log.info("Sending AssetChangeEvent to topic {}: {}", assetChangeTopic, event);
-            kafkaTemplate.send(assetChangeTopic, asset.getAssetId().toString(), event);
-        } catch (Exception e) {
-            log.error("Error sending AssetChangeEvent for assetId {}: {}", asset.getAssetId(), e.getMessage(), e);
-            // Depending on requirements, might re-throw or handle (e.g., dead-letter queue)
-        }
+        // Implementation will be added when protobuf events are ready
     }
+    */
 
     @Override
     public Page<AssetOutputDTO> getAllAssets(Pageable pageable, String cloudProvider, String assetType,
@@ -179,9 +168,9 @@ public class AssetService implements IAssetService {
         // Handle initial labels, if any
         List<String> labelNamesToApply = assetInputDTO.getLabels();
         if (labelNamesToApply != null && !labelNamesToApply.isEmpty()) {
-            List<com.dalab.catalog.model.Label> labels = labelRepository.findByLabelNameIn(labelNamesToApply);
+            List<Label> labels = labelRepository.findByLabelNameIn(labelNamesToApply);
             if (labels.size() != labelNamesToApply.size()) {
-                List<String> foundLabelNames = labels.stream().map(com.dalab.catalog.model.Label::getLabelName).collect(Collectors.toList());
+                List<String> foundLabelNames = labels.stream().map(Label::getLabelName).collect(Collectors.toList());
                 List<String> missingLabelNames = labelNamesToApply.stream()
                                                                 .filter(name -> !foundLabelNames.contains(name))
                                                                 .collect(Collectors.toList());
@@ -189,7 +178,7 @@ public class AssetService implements IAssetService {
                      log.warn("The following labels were not found and will not be applied: {}", missingLabelNames);
                 }
             }
-            for (com.dalab.catalog.model.Label label : labels) {
+            for (Label label : labels) {
                 AssetLabelAssignment assignment = new AssetLabelAssignment();
                 assignment.setAsset(savedAsset);
                 assignment.setLabel(label);
@@ -199,7 +188,10 @@ public class AssetService implements IAssetService {
             }
         }
         
+        // TODO: Implement when protobuf events are set up
+        /*
         sendAssetChangeEvent(savedAsset, ChangeType.ASSET_CREATED, creatorUserId != null ? creatorUserId.toString() : null, null);
+        */
         
         return assetMapper.toAssetOutputDTO(savedAsset);
     }
@@ -213,7 +205,10 @@ public class AssetService implements IAssetService {
         Asset updatedAsset = assetRepository.save(asset);
 
         Map<String, String> details = Map.of("updated_section", "businessMetadata");
+        // TODO: Implement when protobuf events are set up
+        /*
         sendAssetChangeEvent(updatedAsset, ChangeType.ASSET_UPDATED, updaterUserId != null ? updaterUserId.toString() : null, details);
+        */
 
         return assetMapper.toAssetOutputDTO(updatedAsset);
     }
@@ -263,7 +258,7 @@ public class AssetService implements IAssetService {
 
         return assignments.stream().map(assignment -> {
             LabelOutputDTO dto = new LabelOutputDTO();
-            com.dalab.catalog.model.Label label = assignment.getLabel(); // Get the Label entity
+            Label label = assignment.getLabel(); // Get the Label entity
 
             // Populate from Label entity
             dto.setLabelId(label.getLabelId());
@@ -290,7 +285,7 @@ public class AssetService implements IAssetService {
         List<String> successfullyAssignedLabelNames = new ArrayList<>();
 
         for (LabelAssignmentInputDTO labelInput : labelsToAssignRequest.getLabels()) {
-            com.dalab.catalog.model.Label label = labelRepository.findByLabelName(labelInput.getLabelName())
+            Label label = labelRepository.findByLabelName(labelInput.getLabelName())
                 .orElseGet(() -> {
                     // Optionally, create the label if it doesn't exist and if business logic allows
                     // For now, we'll skip labels that don't exist or throw an error
@@ -321,7 +316,10 @@ public class AssetService implements IAssetService {
                 "labels_assigned", String.join(",", successfullyAssignedLabelNames),
                 "updated_section", "labels"
             );
+            // TODO: Implement when protobuf events are set up
+            /*
             sendAssetChangeEvent(asset, ChangeType.ASSET_UPDATED, assignerUserId != null ? assignerUserId.toString() : null, details);
+            */
         }
 
         // Return the current state of labels for the asset
@@ -333,7 +331,7 @@ public class AssetService implements IAssetService {
         Asset asset = assetRepository.findById(assetId)
                 .orElseThrow(() -> new ResourceNotFoundException("Asset", "id", assetId.toString()));
 
-        com.dalab.catalog.model.Label label = labelRepository.findByLabelName(labelName)
+        Label label = labelRepository.findByLabelName(labelName)
                 .orElseThrow(() -> new ResourceNotFoundException("Label", "name", labelName));
 
         AssetLabelAssignment assignment = assetLabelAssignmentRepository.findByAssetAndLabel(asset, label)
@@ -346,7 +344,10 @@ public class AssetService implements IAssetService {
             "label_removed", labelName,
             "updated_section", "labels"
         );
+        // TODO: Implement when protobuf events are set up
+        /*
         sendAssetChangeEvent(asset, ChangeType.ASSET_UPDATED, removerUserId != null ? removerUserId.toString() : null, details);
+        */
     }
     
     // TODO: Implement createLineageRelationship if this service owns lineage creation

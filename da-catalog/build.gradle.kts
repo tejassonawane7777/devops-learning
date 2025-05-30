@@ -3,7 +3,7 @@
 
 dependencies {
     // Additional dependencies specific to da-catalog
-    implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
+    implementation("org.springframework.cloud:spring-cloud-starter-openfeign:4.1.1")
 }
 
 // Configure main application class

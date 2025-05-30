@@ -1,14 +1,14 @@
 package com.dalab.catalog.common;
 
-import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.ResponseStatus;
-
-@ResponseStatus(HttpStatus.CONFLICT)
+/**
+ * Exception thrown when a resource conflict occurs
+ */
 public class ConflictException extends RuntimeException {
+    
     public ConflictException(String message) {
         super(message);
     }
-
+    
     public ConflictException(String message, Throwable cause) {
         super(message, cause);
     }

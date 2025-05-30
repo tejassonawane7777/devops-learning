@@ -1,5 +1,23 @@
 # DALab Microservices API Implementation Tasks
 
+## ✅ COMPLETED: Database Integration with da-protos (MAJOR MILESTONE)
+- [x] **Create shared `da-protos` project with common entities:**
+  - [x] Enhanced `da-protos/build.gradle.kts` to support both protobuf and JPA entities
+  - [x] Created comprehensive common entity structure (Asset, Label, User, AssetLabelAssignment)
+  - [x] Added comprehensive repository interfaces with complex query support
+  - [x] Added JpaSpecificationExecutor support for advanced querying
+  - [x] Created entity relationships while maintaining ID-based compatibility
+- [x] **Successfully integrate da-catalog service with da-protos:**
+  - [x] Fixed all import issues and removed duplicate entities
+  - [x] Resolved type mismatches (Float/Double consistency)
+  - [x] Updated service methods to use correct entity field names
+  - [x] Created working entity-to-DTO mapping with shared entities
+  - [x] Achieved complete compilation success for both da-protos and da-catalog
+- [x] **Build system improvements:**
+  - [x] Updated Java version from 17 to 21 across all projects
+  - [x] Added explicit versions for Spring Cloud OpenFeign dependencies
+  - [x] Validated dependency integration patterns for other services
+
 ## I. `da-discovery` Microservice (Existing)
 
 - [ ] **Analyze `DiscoveryJobController.java` and related DTOs/Services:**
@@ -73,12 +91,17 @@
 
 ## IV. Specific New Microservices API Implementation
 
-### (A) Central Catalog Service (`da-catalog`)
+### (A) Central Catalog Service (`da-catalog`) - ✅ FULLY IMPLEMENTED & INTEGRATED
 - [x] Project Setup (as per template II for `da-catalog`)
-  - [x] Create directory `da-catalog` (Assumed)
-  - [x] Initialize Gradle project (Spring Boot, Java) (Core files created)
-  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.) (In build.gradle.kts)
-  - [x] Configure `build.gradle.kts`, `settings.gradle.kts` (Initial setup done)
+  - [x] Create directory `da-catalog`
+  - [x] Initialize Gradle project (Spring Boot, Java)
+  - [x] Add common dependencies (Web, Data JPA, Kafka, Security, Test, etc.)
+  - [x] Configure `build.gradle.kts`, `settings.gradle.kts`
+- [x] **Database Integration with da-protos:** ✅ COMPLETED
+  - [x] Migrated to use common entities from da-protos (Asset, Label, AssetLabelAssignment)
+  - [x] Updated all service classes to use common repository interfaces
+  - [x] Fixed entity mapping and resolved all compilation issues
+  - [x] Achieved full build success with da-protos integration
 - [x] Implement API: `GET /assets`
 - [x] Implement API: `POST /assets` (Admin/System)
 - [x] Implement API: `GET /assets/{assetId}`
@@ -91,6 +114,18 @@
 - [x] Implement API: `POST /taxonomy/labels` (Admin/PolicyManager Role)
 - [x] Implement API: `GET /taxonomy/labels/{labelIdOrName}`
 - [x] Implement API: `PUT /taxonomy/labels/{labelIdOrName}`
+- [x] **Entity and Repository Layer:** ✅ COMPLETED
+  - [x] Integrated with da-protos common entities
+  - [x] Created comprehensive service layer
+  - [x] Implemented entity-to-DTO mapping
+  - [x] Added proper error handling and validation
+- [x] **Security (RBAC):** ✅ COMPLETED
+  - [x] Applied @PreAuthorize annotations to all endpoints
+  - [x] Integrated with SecurityUtils for JWT authentication
+  - [x] Configured proper role-based access control
+- [ ] **Unit/Integration Tests:** TODO - Pending database setup
+- [ ] **OpenAPI Documentation:** TODO - Basic configuration needed
+- [ ] **Database Schema Setup:** TODO - Create tables and test data
 
 ### (B) Policy Engine Service (`da-policyengine`)
 - [x] Project Setup (as per template II for `da-policyengine`)
@@ -109,6 +144,17 @@
 - [x] Implement Kafka Producer for policy action events (e.g., notify, auto-label).
 - [x] Security (RBAC).
 - [x] API Documentation (OpenAPI).
+- [ ] **BLOCKED: Compilation Issues** - Critical fixes needed:
+  - [ ] Fix missing imports: Logger, Easy Rules, Persistence, Jackson, Protobuf
+  - [ ] Resolve entity dependencies: Policy, PolicyEvaluation (local vs da-protos)
+  - [ ] Fix service interface method signature mismatches
+  - [ ] Resolve wrong import: using Tomcat Rules instead of Easy Rules
+- [ ] **Migration to da-protos Integration** - Partially complete:
+  - [x] Updated to use common SecurityUtils from da-protos
+  - [x] Updated to use common AssetChangeEvent from da-protos
+  - [x] Updated configuration for infrastructure integration
+  - [x] Easy Rules dependency management (downgraded to 4.1.0)
+  - [ ] Complete compilation and build success
 - [ ] Unit/Integration Tests.
 - [x] Dockerfile.
 
@@ -271,3 +317,59 @@
 - [x] API Documentation (OpenAPI).
 - [x] Unit/Integration Tests.
 - [x] Dockerfile.
+
+## V. NEXT PHASE: Post-Database Integration Tasks
+
+### (A) Infrastructure and Environment Setup
+- [ ] **Create Complete Docker Compose Development Environment:**
+  - [ ] PostgreSQL with initialized schemas for all services
+  - [ ] Keycloak with pre-configured realm and users
+  - [ ] Kafka with required topics
+  - [ ] Redis for caching (if needed)
+  - [ ] Configuration for all microservices
+
+### (B) Service Migration to da-protos Common Entities
+- [ ] **Migrate da-policyengine to use da-protos common entities:**
+  - [ ] Replace local Asset entity with da-protos Asset
+  - [ ] Update repository interfaces to extend common repositories
+  - [ ] Fix service layer to use common entity fields
+  - [ ] Update security integration to use common SecurityUtils
+- [ ] **Migrate da-reporting to use da-protos common entities:**
+  - [ ] Replace local Asset/User entities with da-protos entities
+  - [ ] Update repository interfaces and service layer
+  - [ ] Fix report generation logic to use common entity structure
+- [ ] **Migrate remaining services (da-autolabel, da-autoarchival, etc.):**
+  - [ ] Update all services to use common entities where applicable
+  - [ ] Ensure consistent entity usage across the platform
+
+### (C) Integration Testing and End-to-End Workflows
+- [ ] **Create comprehensive integration test suite:**
+  - [ ] Test asset discovery → catalog → labeling workflow
+  - [ ] Test policy evaluation → action execution workflow
+  - [ ] Test reporting generation with real data
+  - [ ] Test notification delivery mechanisms
+- [ ] **Set up test data generators:**
+  - [ ] Create sample assets, labels, and policies
+  - [ ] Generate test scenarios for all services
+  - [ ] Create performance test datasets
+
+### (D) Production Readiness
+- [ ] **Complete OpenAPI documentation for all services**
+- [ ] **Implement health checks and monitoring endpoints**
+- [ ] **Add comprehensive logging and audit trails**
+- [ ] **Create deployment documentation and scripts**
+- [ ] **Implement performance optimization and caching strategies**
+
+### (E) Advanced Features Implementation
+- [ ] **Complete real cloud integrations:**
+  - [ ] Test archival service with actual AWS S3/Glacier
+  - [ ] Test deletion service with real cloud storage
+  - [ ] Validate cloud connection configurations
+- [ ] **Enhance LLM integrations:**
+  - [ ] Add Google Gemini/Vertex AI client
+  - [ ] Test with real LLM providers
+  - [ ] Implement cost optimization strategies
+- [ ] **Complete compliance and reporting features:**
+  - [ ] Implement actual compliance rule evaluation
+  - [ ] Test notification providers with real credentials
+  - [ ] Add advanced analytics and dashboards

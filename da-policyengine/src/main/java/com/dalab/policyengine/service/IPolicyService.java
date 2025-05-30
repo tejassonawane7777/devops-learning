@@ -7,6 +7,7 @@ import org.springframework.data.domain.Pageable;
 
 import com.dalab.policyengine.dto.PolicyInputDTO;
 import com.dalab.policyengine.dto.PolicyOutputDTO;
+import com.dalab.policyengine.dto.PolicySummaryDTO;
 
 public interface IPolicyService {
     Page<PolicySummaryDTO> getAllPolicies(Pageable pageable, String status, String nameContains);

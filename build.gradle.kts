@@ -3,7 +3,6 @@ plugins {
     id("io.spring.dependency-management") version "1.1.4" apply false
     id("org.jetbrains.kotlin.jvm") version "1.9.23" apply false
     id("com.google.protobuf") version "0.9.4" apply false
-    java apply false
 }
 
 allprojects {
@@ -25,8 +24,8 @@ subprojects {
         apply(plugin = "java")
         
         configure<JavaPluginExtension> {
-            sourceCompatibility = JavaVersion.VERSION_17
-            targetCompatibility = JavaVersion.VERSION_17
+            sourceCompatibility = JavaVersion.VERSION_21
+            targetCompatibility = JavaVersion.VERSION_21
         }
         
         dependencies {

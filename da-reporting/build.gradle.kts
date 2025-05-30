@@ -7,7 +7,7 @@ dependencies {
     implementation("com.slack.api:slack-api-client:1.38.0")
     
     // Additional dependencies specific to da-reporting
-    implementation("org.springframework.cloud:spring-cloud-starter-openfeign")
+    implementation("org.springframework.cloud:spring-cloud-starter-openfeign:4.1.1")
 }
 
 // Configure main application class
