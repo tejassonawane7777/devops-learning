@@ -1,31 +1,31 @@
 package com.dalab.adminservice.controller;
 
-import com.dalab.adminservice.dto.ServiceConfigDTO;
-import com.dalab.adminservice.service.IServiceConfigService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.BDDMockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.Collections;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.Optional;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doNothing;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.dalab.adminservice.config.TestSecurityConfiguration;
+import com.dalab.adminservice.dto.ServiceConfigDTO;
+import com.dalab.adminservice.service.IServiceConfigService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @WebMvcTest(ServiceConfigController.class)
+@Import(TestSecurityConfiguration.class)
 class ServiceConfigControllerTest {
 
     @Autowired
@@ -44,8 +44,7 @@ class ServiceConfigControllerTest {
         serviceConfigDTO = ServiceConfigDTO.builder()
                 .serviceId("test-service")
                 .displayName("Test Service")
-                .baseUrl("http://localhost:1234")
-                .properties(Map.of("key1", "value1"))
+                .endpoint("http://localhost:1234")
                 .enabled(true)
                 .build();
     }

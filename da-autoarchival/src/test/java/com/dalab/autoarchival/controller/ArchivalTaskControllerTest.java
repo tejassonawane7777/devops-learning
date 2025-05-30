@@ -1,30 +1,34 @@
 package com.dalab.autoarchival.controller;
 
-import com.dalab.autoarchival.dto.*;
-import com.dalab.autoarchival.service.IArchivalTaskService;
-import com.fasterxml.jackson.databind.ObjectMapper;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
-import org.springframework.data.domain.PageRequest;
-import org.springframework.data.domain.Pageable;
-import org.springframework.http.MediaType;
-import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.web.servlet.MockMvc;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import java.time.LocalDateTime;
 import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.*;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.data.domain.Pageable;
+import org.springframework.http.MediaType;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.web.servlet.MockMvc;
+
+import com.dalab.autoarchival.dto.ArchivalTaskListResponse;
+import com.dalab.autoarchival.dto.ArchivalTaskRequest;
+import com.dalab.autoarchival.dto.ArchivalTaskResponse;
+import com.dalab.autoarchival.dto.ArchivalTaskStatusDTO;
+import com.dalab.autoarchival.dto.RestoreRequestDTO;
+import com.dalab.autoarchival.dto.RestoreResponseDTO;
+import com.dalab.autoarchival.service.IArchivalTaskService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @WebMvcTest(ArchivalTaskController.class)
 class ArchivalTaskControllerTest {
@@ -174,7 +178,7 @@ class ArchivalTaskControllerTest {
     @Test
     @WithMockUser(authorities = "ROLE_ADMIN")
     void requestRestoreArchivalTask_AsAdmin_ShouldReturnAccepted() throws Exception {
-        RestoreRequestDTO restoreRequest = RestoreRequestDTO.builder().restoreTier("STANDARD").availabilityDays(7).build();
+        RestoreRequestDTO restoreRequest = RestoreRequestDTO.builder().restoreTier("STANDARD").retentionDays(7).build();
         RestoreResponseDTO restoreResponse = RestoreResponseDTO.builder().archivalTaskId(sampleTaskId).status("RESTORATION_REQUESTED").build();
         when(taskService.requestRestore(eq(sampleTaskId), any(RestoreRequestDTO.class))).thenReturn(restoreResponse);
 

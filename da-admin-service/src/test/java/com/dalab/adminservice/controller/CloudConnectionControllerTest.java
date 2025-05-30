@@ -1,36 +1,37 @@
 package com.dalab.adminservice.controller;
 
-import com.dalab.adminservice.dto.CloudConnectionDTO;
-import com.dalab.adminservice.dto.CloudConnectionTestResultDTO;
-import com.dalab.adminservice.model.enums.CloudProviderType;
-import com.dalab.adminservice.service.ICloudConnectionService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.hamcrest.Matchers.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.BDDMockito.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import java.util.Collections;
+import java.util.Map;
+import java.util.Optional;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.BDDMockito.given;
-import static org.mockito.Mockito.doNothing;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
+import com.dalab.adminservice.config.TestSecurityConfiguration;
+import com.dalab.adminservice.dto.CloudConnectionDTO;
+import com.dalab.adminservice.dto.CloudConnectionTestResultDTO;
+import com.dalab.adminservice.model.enums.CloudProviderType;
+import com.dalab.adminservice.service.ICloudConnectionService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @WebMvcTest(CloudConnectionController.class)
+@Import(TestSecurityConfiguration.class)
 @WithMockUser(roles = "ADMIN")
 class CloudConnectionControllerTest {
 
@@ -48,7 +49,7 @@ class CloudConnectionControllerTest {
 
     @BeforeEach
     void setUp() {
-        connectionId = UUID.randomUUID().toString();
+        connectionId = "test-connection-id";
         cloudConnectionDTO = CloudConnectionDTO.builder()
                 .id(connectionId)
                 .name("Test GCP Connection")
@@ -99,12 +100,22 @@ class CloudConnectionControllerTest {
 
     @Test
     void updateCloudConnection_shouldReturnUpdatedConnection() throws Exception {
-        CloudConnectionDTO updatedDto = CloudConnectionDTO.builder().name("Updated GCP Connection").build();
+        CloudConnectionDTO updatedDto = CloudConnectionDTO.builder()
+                .id(connectionId)
+                .name("Updated GCP Connection")
+                .providerType(CloudProviderType.GCP)
+                .connectionParameters(Map.of("projectId", "updated-project"))
+                .enabled(true)
+                .build();
         given(cloudConnectionService.updateCloudConnection(eq(connectionId), any(CloudConnectionDTO.class))).willReturn(updatedDto);
 
+        CloudConnectionDTO requestDto = CloudConnectionDTO.builder()
+                .name("Updated GCP Connection")
+                .providerType(CloudProviderType.GCP)
+                .build();
         mockMvc.perform(put("/api/v1/admin/cloud-connections/" + connectionId).with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(updatedDto)))
+                .content(objectMapper.writeValueAsString(requestDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.name").value("Updated GCP Connection"));
     }

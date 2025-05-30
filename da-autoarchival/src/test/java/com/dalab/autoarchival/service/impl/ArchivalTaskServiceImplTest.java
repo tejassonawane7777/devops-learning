@@ -1,11 +1,15 @@
 package com.dalab.autoarchival.service.impl;
 
-import com.dalab.autoarchival.dto.*;
-import com.dalab.autoarchival.mapper.ArchivalTaskMapper;
-import com.dalab.autoarchival.model.ArchivalStatus;
-import com.dalab.autoarchival.model.ArchivalTaskEntity;
-import com.dalab.autoarchival.repository.ArchivalTaskRepository;
-import com.dalab.autoarchival.service.IArchivalConfigService;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+
+import java.time.LocalDateTime;
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -18,16 +22,19 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
-import java.time.LocalDateTime;
-import java.util.Collections;
-import java.util.List;
-import java.util.Optional;
-import java.util.UUID;
-
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import com.dalab.autoarchival.dto.ArchivalConfigDTO;
+import com.dalab.autoarchival.dto.ArchivalTaskListResponse;
+import com.dalab.autoarchival.dto.ArchivalTaskRequest;
+import com.dalab.autoarchival.dto.ArchivalTaskResponse;
+import com.dalab.autoarchival.dto.ArchivalTaskStatusDTO;
+import com.dalab.autoarchival.dto.RestoreRequestDTO;
+import com.dalab.autoarchival.dto.RestoreResponseDTO;
+import com.dalab.autoarchival.dto.TaskApprovalRequest;
+import com.dalab.autoarchival.mapper.ArchivalTaskMapper;
+import com.dalab.autoarchival.model.ArchivalStatus;
+import com.dalab.autoarchival.model.ArchivalTaskEntity;
+import com.dalab.autoarchival.repository.ArchivalTaskRepository;
+import com.dalab.autoarchival.service.IArchivalConfigService;
 
 @ExtendWith(MockitoExtension.class)
 class ArchivalTaskServiceImplTest {
@@ -212,7 +219,7 @@ class ArchivalTaskServiceImplTest {
     @Test
     void requestRestore_TaskCompleted_ShouldInitiateRestore() {
         sampleTaskEntity.setStatus(ArchivalStatus.COMPLETED);
-        RestoreRequestDTO restoreDto = RestoreRequestDTO.builder().restoreTier("STANDARD").availabilityDays(1).build();
+        RestoreRequestDTO restoreDto = RestoreRequestDTO.builder().restoreTier("STANDARD").retentionDays(1).build();
         ArchivalTaskEntity.RestoreRequestData restoreData = new ArchivalTaskEntity.RestoreRequestData("STANDARD", 1, null, null, null);
         
         when(taskRepository.findById(sampleTaskId)).thenReturn(Optional.of(sampleTaskEntity));

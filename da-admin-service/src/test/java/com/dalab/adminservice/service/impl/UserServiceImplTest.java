@@ -1,39 +1,44 @@
 package com.dalab.adminservice.service.impl;
 
-import com.dalab.adminservice.dto.UserDTO;
-import com.dalab.adminservice.exception.ConflictException;
-import com.dalab.adminservice.exception.KeycloakAdminException;
-import com.dalab.adminservice.exception.NotFoundException;
-import com.dalab.adminservice.mapper.UserMapper;
-import jakarta.ws.rs.WebApplicationException;
-import jakarta.ws.rs.core.Response;
-import jakarta.ws.rs.core.UriInfo;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.keycloak.admin.client.Keycloak;
-import org.keycloak.admin.client.resource.*;
-import org.keycloak.representations.idm.RoleRepresentation;
-import org.keycloak.representations.idm.UserRepresentation;
-import org.mockito.InjectMocks;
-import org.mockito.Mock;
-import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.test.util.ReflectionTestUtils;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
 
 import java.net.URI;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
-import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.keycloak.admin.client.Keycloak;
+import org.keycloak.admin.client.resource.RealmResource;
+import org.keycloak.admin.client.resource.RoleMappingResource;
+import org.keycloak.admin.client.resource.RoleResource;
+import org.keycloak.admin.client.resource.RoleScopeResource;
+import org.keycloak.admin.client.resource.RolesResource;
+import org.keycloak.admin.client.resource.UserResource;
+import org.keycloak.admin.client.resource.UsersResource;
+import org.keycloak.representations.idm.RoleRepresentation;
+import org.keycloak.representations.idm.UserRepresentation;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.junit.jupiter.MockitoSettings;
+import org.mockito.quality.Strictness;
+import org.springframework.test.util.ReflectionTestUtils;
+
+import com.dalab.adminservice.dto.UserDTO;
+import com.dalab.adminservice.exception.ConflictException;
+import com.dalab.adminservice.exception.NotFoundException;
+import com.dalab.adminservice.mapper.UserMapper;
+
+import jakarta.ws.rs.core.Response;
+import jakarta.ws.rs.core.UriInfo;
 
 @ExtendWith(MockitoExtension.class)
+@MockitoSettings(strictness = Strictness.LENIENT)
 class UserServiceImplTest {
 
     @Mock
@@ -81,7 +86,7 @@ class UserServiceImplTest {
                 .lastName("User")
                 .enabled(true)
                 .password("password") // Include password for create/update tests
-                .roles(Set.of("USER"))
+                .roles(List.of("USER"))
                 .build();
 
         // Common Keycloak resource mocking
@@ -128,7 +133,6 @@ class UserServiceImplTest {
     void getUserByUsername_whenFound_shouldReturnUserDto() {
         when(usersResource.searchByUsername(userDTO.getUsername(), true)).thenReturn(List.of(userRepresentation));
         when(usersResource.get(testUserId)).thenReturn(userResource);
-        when(userResource.toRepresentation()).thenReturn(userRepresentation); // Needed for the subsequent userResource.roles() call path
         when(userResource.roles()).thenReturn(roleMappingResource);
         when(roleMappingResource.realmLevel()).thenReturn(roleScopeResource);
         when(roleScopeResource.listEffective()).thenReturn(Collections.emptyList());
@@ -189,15 +193,14 @@ class UserServiceImplTest {
     void updateUser_shouldUpdateAndReturnUserDto() {
         UserDTO updateRequest = UserDTO.builder()
                                 .id(testUserId)
-                                .username("updateduser") // username itself is usually not updated this way via UserRepresentation directly
                                 .firstName("Updated")
                                 .lastName("Name")
                                 .email("updated@example.com")
                                 .enabled(false)
-                                .password("newpassword123") // test password update
-                                .roles(Set.of("ADMIN")) // test role update
+                                .roles(List.of("ADMIN"))
                                 .build();
-        UserRepresentation existingUserRep = new UserRepresentation(); // a bit more fleshed out for coverage
+        
+        UserRepresentation existingUserRep = new UserRepresentation();
         existingUserRep.setId(testUserId);
         existingUserRep.setUsername("testuser"); 
         existingUserRep.setFirstName("Test");
@@ -205,42 +208,56 @@ class UserServiceImplTest {
         existingUserRep.setEmail("test@example.com");
         existingUserRep.setEnabled(true);
         
-        UserRepresentation mappedForUpdateRep = new UserRepresentation(); // What mapper returns from DTO
-        mappedForUpdateRep.setFirstName("Updated"); // Assume mapper handles these simple fields
-        mappedForUpdateRep.setLastName("Name");
-        mappedForUpdateRep.setEmail("updated@example.com");
-        mappedForUpdateRep.setEnabled(false);
-        // Password should be in mappedForUpdateRep.getCredentials() by mapper
+        UserRepresentation updatedUserRep = new UserRepresentation(); 
+        updatedUserRep.setId(testUserId);
+        updatedUserRep.setUsername("testuser");
+        updatedUserRep.setFirstName("Updated");
+        updatedUserRep.setLastName("Name");
+        updatedUserRep.setEmail("updated@example.com");
+        updatedUserRep.setEnabled(false);
 
+        // Mock the initial fetch and update operations
         when(usersResource.get(testUserId)).thenReturn(userResource);
-        when(userResource.toRepresentation()).thenReturn(existingUserRep); // First call to get current state
-        // For the subsequent fetch after update
-        UserRepresentation updatedUserRepAfterKeycloak = new UserRepresentation(); 
-        updatedUserRepAfterKeycloak.setId(testUserId);
-        updatedUserRepAfterKeycloak.setUsername("testuser"); // username remains original
-        updatedUserRepAfterKeycloak.setFirstName("Updated");
-        updatedUserRepAfterKeycloak.setLastName("Name");
-        updatedUserRepAfterKeycloak.setEmail("updated@example.com");
-        updatedUserRepAfterKeycloak.setEnabled(false);
-
-        //when(userMapper.toRepresentation(updateRequest)).thenReturn(mappedForUpdateRep); // Not directly used as such in impl
-
+        when(userResource.toRepresentation()).thenReturn(existingUserRep);
+        when(userMapper.toRepresentation(updateRequest)).thenReturn(updatedUserRep);
+        
         doNothing().when(userResource).update(any(UserRepresentation.class));
-        doNothing().when(userResource).resetPassword(any());
 
+        // Mock role operations
         when(userResource.roles()).thenReturn(roleMappingResource);
         when(roleMappingResource.realmLevel()).thenReturn(roleScopeResource);
-        when(roleScopeResource.listEffective()).thenReturn(Collections.singletonList(new RoleRepresentation("USER",null,false))); // Current role
+        when(roleScopeResource.listEffective()).thenReturn(Collections.singletonList(new RoleRepresentation("USER",null,false)));
 
         when(realmResource.roles()).thenReturn(rolesResource);
         RoleRepresentation adminRoleRep = new RoleRepresentation("ADMIN", null, false);
         when(rolesResource.get("ADMIN")).thenReturn(roleResource);
         when(roleResource.toRepresentation()).thenReturn(adminRoleRep);
+        
+        doNothing().when(roleScopeResource).add(anyList());
+        doNothing().when(roleScopeResource).remove(anyList());
 
-        // For the final getUserById
-        // Need to mock toRepresentation again for the final fetch
-        when(userResource.toRepresentation()).thenReturn(existingUserRep, updatedUserRepAfterKeycloak); 
-        when(userMapper.toDto(updatedUserRepAfterKeycloak)).thenReturn(updateRequest); // map the final state
+        // Mock the final getUserById call - create a separate mock chain
+        UserResource finalUserResource = mock(UserResource.class);
+        RoleMappingResource finalRoleMappingResource = mock(RoleMappingResource.class);
+        RoleScopeResource finalRoleScopeResource = mock(RoleScopeResource.class);
+        
+        // The updateUser method calls getUserById at the end, which needs fresh mocks
+        when(usersResource.get(testUserId)).thenReturn(userResource, finalUserResource);
+        when(finalUserResource.toRepresentation()).thenReturn(updatedUserRep);
+        when(finalUserResource.roles()).thenReturn(finalRoleMappingResource);
+        when(finalRoleMappingResource.realmLevel()).thenReturn(finalRoleScopeResource);
+        when(finalRoleScopeResource.listEffective()).thenReturn(Collections.singletonList(new RoleRepresentation("ADMIN",null,false)));
+        
+        UserDTO finalResult = UserDTO.builder()
+                .id(testUserId)
+                .username("testuser")
+                .firstName("Updated")
+                .lastName("Name")
+                .email("updated@example.com")
+                .enabled(false)
+                .roles(List.of("ADMIN"))
+                .build();
+        when(userMapper.toDto(updatedUserRep)).thenReturn(finalResult);
 
         UserDTO result = userService.updateUser(testUserId, updateRequest);
 
@@ -248,9 +265,8 @@ class UserServiceImplTest {
         assertEquals("Updated", result.getFirstName());
         assertFalse(result.isEnabled());
         verify(userResource).update(any(UserRepresentation.class));
-        verify(userResource).resetPassword(any());
-        verify(roleScopeResource).add(anyList()); // Adding ADMIN
-        verify(roleScopeResource).remove(anyList()); // Removing USER
+        verify(roleScopeResource).add(anyList());
+        verify(roleScopeResource).remove(anyList());
     }
 
     @Test

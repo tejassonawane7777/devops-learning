@@ -20,15 +20,18 @@ import org.keycloak.representations.idm.RoleRepresentation;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
+import com.dalab.adminservice.config.TestSecurityConfiguration;
 import com.dalab.adminservice.dto.UserDTO;
 import com.dalab.adminservice.service.IUserService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 @WebMvcTest(UserController.class)
+@Import(TestSecurityConfiguration.class)
 @WithMockUser(roles = "ADMIN") // Apply to all tests in this class for brevity, can be overridden
 class UserControllerTest {
 

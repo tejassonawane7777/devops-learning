@@ -28,6 +28,13 @@ subprojects {
             targetCompatibility = JavaVersion.VERSION_21
         }
         
+        // Performance optimization for Java compilation
+        tasks.withType<JavaCompile>().configureEach {
+            options.isIncremental = true
+            options.isFork = true
+            options.forkOptions.jvmArgs?.addAll(listOf("-Xmx1g"))
+        }
+        
         dependencies {
             // Common dependencies for all microservices
             add("implementation", project(":da-protos"))
@@ -61,8 +68,16 @@ subprojects {
         }
     }
     
+    // Optimize test execution for parallel execution
     tasks.withType<Test>().configureEach {
         useJUnitPlatform()
+        maxParallelForks = 2
+        testLogging {
+            events("passed", "skipped", "failed")
+            exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+        }
+        // JVM args for test execution
+        jvmArgs("-Xmx512m", "-XX:+UseG1GC")
     }
     
     // Configure BootJar task for all Spring Boot projects
