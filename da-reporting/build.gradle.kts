@@ -9,8 +9,12 @@ dependencies {
     implementation("org.springframework.boot:spring-boot-starter-mail")
     implementation("com.slack.api:slack-api-client:1.38.0")
     
-    // Additional dependencies specific to da-reporting
+    // Cross-service communication for dashboard aggregation
     implementation("org.springframework.cloud:spring-cloud-starter-openfeign:4.1.1")
+    implementation("org.springframework.boot:spring-boot-starter-cache")
+    
+    // OpenAPI documentation for dashboard endpoints
+    implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:2.3.0")
 }
 
 // Configure main application class
