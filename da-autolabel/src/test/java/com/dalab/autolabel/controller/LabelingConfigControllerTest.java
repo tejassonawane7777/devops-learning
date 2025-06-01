@@ -1,8 +1,11 @@
 package com.dalab.autolabel.controller;
 
-import com.dalab.autolabel.client.rest.dto.MLConfigRequest;
-import com.dalab.autolabel.service.IMLConfigService;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import static org.mockito.ArgumentMatchers.*;
+import static org.mockito.Mockito.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,14 +15,9 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.doNothing;
-import static org.mockito.Mockito.when;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import com.dalab.autolabel.client.rest.dto.MLConfigRequest;
+import com.dalab.autolabel.service.IMLConfigService;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 @WebMvcTest(LabelingConfigController.class)
 class LabelingConfigControllerTest {
@@ -40,7 +38,7 @@ class LabelingConfigControllerTest {
         mlConfigRequest = MLConfigRequest.builder()
                 .providerType("TEST_PROVIDER")
                 .modelName("test-model")
-                .apiEndpoint("http://localhost/test")
+                .baseUrl("http://localhost/test")
                 .apiKey("test-key")
                 .build();
     }

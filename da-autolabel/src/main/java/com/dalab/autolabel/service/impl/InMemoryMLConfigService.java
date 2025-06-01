@@ -1,8 +1,10 @@
 package com.dalab.autolabel.service.impl;
 
 import org.springframework.stereotype.Service;
+
 import com.dalab.autolabel.client.rest.dto.MLConfigRequest;
 import com.dalab.autolabel.service.IMLConfigService;
+
 import lombok.extern.slf4j.Slf4j;
 
 /**
@@ -19,9 +21,14 @@ public class InMemoryMLConfigService implements IMLConfigService {
      * Updates the ML configuration.
      *
      * @param mlConfigRequest The ML configuration request DTO.
+     * @throws IllegalArgumentException if mlConfigRequest is null
      */
     @Override
     public void updateMlConfig(MLConfigRequest mlConfigRequest) {
+        if (mlConfigRequest == null) {
+            throw new IllegalArgumentException("ML configuration request cannot be null");
+        }
+        
         log.info("Updating ML configuration: {}", mlConfigRequest);
         // In a real application, perform validation and secure storage of API keys.
         this.currentConfig = mlConfigRequest;

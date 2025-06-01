@@ -1,18 +1,19 @@
 package com.dalab.autolabel.service.impl;
 
-import com.dalab.autolabel.client.rest.dto.MLConfigRequest;
+import static org.junit.jupiter.api.Assertions.*;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.*;
+import com.dalab.autolabel.client.rest.dto.MLConfigRequest;
 
 class InMemoryMLConfigServiceTest {
 
-    private InMemoryMLConfigServiceImpl mlConfigService;
+    private InMemoryMLConfigService mlConfigService;
 
     @BeforeEach
     void setUp() {
-        mlConfigService = new InMemoryMLConfigServiceImpl();
+        mlConfigService = new InMemoryMLConfigService();
     }
 
     @Test

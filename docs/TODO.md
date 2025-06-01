@@ -191,3 +191,78 @@
 **da-discovery**: ✅ Successfully resolved all compilation issues with entity/DTO alignment ✅
 **Complete Ecosystem**: All 9 services (8 migrated + da-discovery) building successfully ✅
 **Next Priority**: Integration testing and production deployment ➡️
+
+- [ ] Further detail entities in `da-discovery/docs/spring/spring-structure.md` by examining their fields and relationships.
+- [ ] Map out dependencies between services in `da-discovery/docs/spring/spring-structure.md`.
+- [ ] Document the purpose of components in packages like `sd`, `stats`, `log`, `application`, and `crawler` in more detail in `da-discovery/docs/spring/spring-structure.md` if required.
+
+- TODO: [2025-05-31] Revisit `DiscoveryStatsControllerTest` to potentially use the real `IDiscoveryStatsService` instead of a mock. This will provide more integrated testing once `CatalogServiceClient` (Feign client to `da-catalog`) and `IDiscoveryJobService` are fully stable and easily configurable in the test environment. This will involve setting up or mocking `IDiscoveryJobService` and `CatalogServiceClient` appropriately for the test.
+
+## 🎯 NEW PHASE: UI-Backend Integration Analysis & Implementation
+**Added: 2025-01-02 14:35:00**
+**Context**: Following creation of comprehensive UI-backend integration plan in tasks.md, this section will be populated with specific implementation requirements as they are discovered during the 4-phase analysis.
+
+### Dashboard Aggregation Endpoints (Anticipated High Priority)
+**Timeline: To be populated during Phase 2 analysis (2025-01-03 to 2025-01-04)**
+- TODO: [To be added] Cross-service KPI aggregation endpoints for CDO/VP Dashboard
+- TODO: [To be added] Real-time metrics calculation endpoints for Director Dashboards
+- TODO: [To be added] Chart data generation endpoints with time series support
+- TODO: [To be added] System health and job status aggregation endpoints for Admin Dashboard
+- TODO: [To be added] Asset usage metrics aggregation for Data Engineer/Scientist Dashboard
+
+### Workflow Orchestration Endpoints (Anticipated Medium Priority)
+**Timeline: To be populated during Phase 2 analysis (2025-01-03 to 2025-01-04)**
+- TODO: [To be added] End-to-end policy deployment workflow endpoints
+- TODO: [To be added] Asset discovery → labeling → policy application workflow coordination
+- TODO: [To be added] Compliance monitoring → violation resolution workflow endpoints
+- TODO: [To be added] Cost optimization workflow endpoints spanning multiple services
+
+### Advanced UI Feature Support (Anticipated Mixed Priority)
+**Timeline: To be populated during Phase 2 analysis (2025-01-03 to 2025-01-04)**
+- TODO: [To be added] Visual policy rule builder backend support (da-policyengine)
+- TODO: [To be added] Advanced search and faceted filtering optimization (da-catalog)
+- TODO: [To be added] Bulk operation endpoints for UI efficiency across services
+- TODO: [To be added] Event-driven notification endpoints for real-time UI updates
+- TODO: [To be added] Data lineage visualization support enhancement (da-catalog)
+
+### Authentication & Authorization Gaps (Anticipated Low Priority)
+**Timeline: To be populated during Phase 2 analysis (2025-01-03 to 2025-01-04)**
+- TODO: [To be added] CORS configuration optimization for UI-backend communication
+- TODO: [To be added] Token refresh workflow optimization
+- TODO: [To be added] Role-based UI feature flagging support
+- TODO: [To be added] Session management enhancement for UI requirements
+
+### Performance & Scalability Improvements (Anticipated Medium Priority)
+**Timeline: To be populated during Phase 2 analysis (2025-01-03 to 2025-01-04)**
+- TODO: [To be added] Response time optimization for dashboard data loading
+- TODO: [To be added] Caching strategy implementation for frequently accessed data
+- TODO: [To be added] Pagination optimization for large dataset UI views
+- TODO: [To be added] Background job status polling optimization
+
+### Integration Testing & Validation (Anticipated High Priority)
+**Timeline: To be populated during Phase 3 analysis (2025-01-04 to 2025-01-05)**
+- TODO: [To be added] End-to-end integration test suite for UI-backend workflows
+- TODO: [To be added] API contract testing between UI expectations and backend responses
+- TODO: [To be added] Authentication flow integration testing
+- TODO: [To be added] Performance testing for UI data loading requirements
+- TODO: [To be added] Error handling and user feedback integration testing
+
+---
+
+**Note**: This section will be comprehensively populated as the UI-backend integration analysis progresses through the 4-phase plan outlined in tasks.md. Each TODO will include:
+- Specific functional requirements
+- Target microservice assignment
+- Priority level (CRITICAL, HIGH, MEDIUM, LOW)
+- Estimated implementation effort
+- Request/response schema specifications
+- Authentication and authorization requirements
+- Testing requirements and acceptance criteria
+- Dependencies and prerequisite tasks
+
+**Analysis Progress**: 
+- Phase 1 (Documentation): 📅 Scheduled for 2025-01-02 to 2025-01-03
+- Phase 2 (Mapping & Status): 📅 Scheduled for 2025-01-03 to 2025-01-04  
+- Phase 3 (Gap Analysis): 📅 Scheduled for 2025-01-04 to 2025-01-05
+- Phase 4 (Validation): 📅 Scheduled for 2025-01-05 to 2025-01-06
+
+**Expected Outcome**: Complete specification of all missing endpoints and integration requirements, organized by priority and target service, ready for immediate implementation.

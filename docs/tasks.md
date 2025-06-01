@@ -499,3 +499,299 @@
 - ✅ **Type Safety**: All compilation errors resolved with proper type alignment
 
 **Next Priority**: Integration testing and production deployment with complete ecosystem ➡️
+
+## 🎯 NEW COMPREHENSIVE PLAN: UI-Backend Integration Documentation & Validation
+**Created: 2025-01-02 14:30:00**  
+**Objective**: Create comprehensive documentation and validation of all UI-backend integration points for the new-ui project, ensuring complete mapping to existing microservice endpoints and identifying gaps.
+
+### Phase 1: UI-Backend Integration Analysis & Documentation
+**Timeline: 2025-01-02 to 2025-01-03**  
+**Status: 🔄 In Progress**
+
+#### Task 1.1: Create API Integration Documentation Structure
+**Priority: HIGH | Estimated: 2 hours | Due: 2025-01-02 16:00**
+- [ ] **Create API documentation directory structure in new-ui:**
+  - [ ] Create `new-ui/docs/api/` directory
+  - [ ] Create `new-ui/docs/api/integration.md` as main integration document
+  - [ ] Create `new-ui/docs/api/endpoints/` directory for detailed endpoint mapping
+  - [ ] Create `new-ui/docs/api/schemas/` directory for request/response schemas
+  - [ ] Create `new-ui/docs/api/authentication/` directory for auth integration details
+- [ ] **Initialize integration.md with template structure:**
+  - [ ] Executive summary section
+  - [ ] Authentication integration section
+  - [ ] Service-by-service endpoint mapping
+  - [ ] Implementation status matrix
+  - [ ] Gap analysis section
+  - [ ] Testing strategy section
+
+#### Task 1.2: Analyze UI Plan for Backend Integration Requirements
+**Priority: HIGH | Estimated: 4 hours | Due: 2025-01-02 18:00**
+- [ ] **Authentication Flow Integration Requirements:**
+  - [ ] Document Keycloak OAuth2/OIDC integration points
+  - [ ] Document social login integration (Google, Facebook)
+  - [ ] Document JWT token management and API authentication
+  - [ ] Document user profile management endpoints
+  - [ ] Document password change/reset workflows
+- [ ] **Role-Based Dashboard Integration Requirements:**
+  - [ ] Document CDO/VP Dashboard backend data requirements
+  - [ ] Document Director Dashboard backend data requirements  
+  - [ ] Document Data Engineer/Scientist Dashboard backend data requirements
+  - [ ] Document Admin Dashboard backend data requirements
+  - [ ] Document real-time KPI calculation endpoints
+  - [ ] Document chart data aggregation requirements
+- [ ] **Policy Management Center Integration Requirements:**
+  - [ ] Document policy CRUD operations
+  - [ ] Document policy wizard backend support
+  - [ ] Document policy impact preview calculations
+  - [ ] Document policy activation/deactivation workflows
+  - [ ] Document visual rule builder backend support
+- [ ] **Data Catalog Integration Requirements:**
+  - [ ] Document asset discovery and search endpoints
+  - [ ] Document asset detail view data requirements
+  - [ ] Document faceted filtering backend support
+  - [ ] Document asset metadata update endpoints
+  - [ ] Document label management integration
+  - [ ] Document lineage visualization data
+- [ ] **Smart Agent UI Integration Requirements:**
+  - [ ] Document SmartDiscovery configuration and status endpoints
+  - [ ] Document SmartLabel job management and configuration
+  - [ ] Document SmartArchival task management and reporting
+  - [ ] Document SmartDeletion task management and compliance
+  - [ ] Document SmartCompliance monitoring and alerting
+- [ ] **Reporting Center Integration Requirements:**
+  - [ ] Document cost optimization report generation
+  - [ ] Document compliance posture reporting
+  - [ ] Document data governance effectiveness metrics
+  - [ ] Document system operations reporting
+  - [ ] Document report export and scheduling
+- [ ] **Administration Section Integration Requirements:**
+  - [ ] Document cloud connection management
+  - [ ] Document user management (Keycloak integration)
+  - [ ] Document system configuration endpoints
+  - [ ] Document monitoring and health check integration
+  - [ ] Document audit log access and filtering
+
+#### Task 1.3: Document Current Microservice API Endpoints
+**Priority: HIGH | Estimated: 6 hours | Due: 2025-01-03 12:00**
+- [ ] **da-catalog Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/catalog/assets/*` endpoints with request/response schemas
+  - [ ] Document all `/api/v1/catalog/taxonomy/*` endpoints for label management
+  - [ ] Document authentication and authorization requirements
+  - [ ] Document pagination, filtering, and search capabilities
+  - [ ] Document asset lineage and relationship endpoints
+- [ ] **da-policyengine Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/policyengine/policies/*` endpoints
+  - [ ] Document policy evaluation endpoints
+  - [ ] Document policy impact preview endpoints
+  - [ ] Document Easy Rules integration capabilities
+  - [ ] Document policy activation/deactivation workflows
+- [ ] **da-reporting Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/reporting/*` endpoints for report management
+  - [ ] Document notification preference endpoints
+  - [ ] Document report generation and status tracking
+  - [ ] Document available report types and parameters
+  - [ ] Document notification provider integrations (Email, Slack)
+- [ ] **da-autolabel Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/labeling/*` endpoints for job management
+  - [ ] Document ML configuration endpoints
+  - [ ] Document LLM provider integration capabilities (OpenAI, Ollama)
+  - [ ] Document feedback mechanism for active learning
+  - [ ] Document labeling job status and result tracking
+- [ ] **da-autoarchival Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/archival/*` endpoints for task management
+  - [ ] Document archival configuration endpoints
+  - [ ] Document cost estimation and savings reporting
+  - [ ] Document multi-cloud storage integration status
+  - [ ] Document restoration workflow endpoints
+- [ ] **da-autodelete Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/deletion/*` endpoints for task management
+  - [ ] Document deletion configuration and compliance features
+  - [ ] Document storage reclamation reporting
+  - [ ] Document secure deletion verification endpoints
+  - [ ] Document quarantine management workflows
+- [ ] **da-autocompliance Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/compliance/*` endpoints for monitoring
+  - [ ] Document compliance control evaluation endpoints
+  - [ ] Document violation detection and reporting
+  - [ ] Document compliance heatmap data generation
+  - [ ] Document regulatory framework configuration
+- [ ] **da-admin-service Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/admin/*` endpoints for administration
+  - [ ] Document cloud connection management endpoints
+  - [ ] Document user management integration with Keycloak
+  - [ ] Document system configuration and monitoring endpoints
+  - [ ] Document job status aggregation across services
+- [ ] **da-discovery Service Endpoint Documentation:**
+  - [ ] Document all `/api/v1/discovery/*` endpoints for scan management
+  - [ ] Document discovery configuration endpoints (global and connection-specific)
+  - [ ] Document discovery statistics and reporting
+  - [ ] Document multi-cloud provider integration status
+  - [ ] Document asset discovery workflow endpoints
+
+### Phase 2: Integration Point Mapping & Status Analysis
+**Timeline: 2025-01-03 to 2025-01-04**  
+**Status: 📅 Planned**
+
+#### Task 2.1: Map UI Requirements to Existing Endpoints
+**Priority: HIGH | Estimated: 8 hours | Due: 2025-01-03 20:00**
+- [ ] **Create detailed mapping matrix:**
+  - [ ] Map each UI component/feature to required backend endpoints
+  - [ ] Identify direct endpoint matches
+  - [ ] Identify partial endpoint matches requiring modification
+  - [ ] Identify missing endpoints requiring new implementation
+  - [ ] Document authentication and authorization requirements per endpoint
+- [ ] **Authentication Integration Mapping:**
+  - [ ] Map Keycloak integration points to da-admin-service user management
+  - [ ] Map JWT authentication to SecurityUtils across all services
+  - [ ] Map role-based access control to @PreAuthorize annotations
+  - [ ] Map social login workflows to Keycloak federation
+- [ ] **Dashboard Data Integration Mapping:**
+  - [ ] Map CDO/VP KPIs to aggregated endpoints across multiple services
+  - [ ] Map Director dashboards to team-specific filtered endpoints
+  - [ ] Map Data Engineer/Scientist views to catalog and discovery services
+  - [ ] Map Admin dashboards to system monitoring and job status endpoints
+- [ ] **Feature Integration Mapping:**
+  - [ ] Map policy management UI to da-policyengine endpoints
+  - [ ] Map data catalog UI to da-catalog endpoints
+  - [ ] Map Smart Agent UIs to respective service endpoints
+  - [ ] Map reporting UI to da-reporting endpoints
+  - [ ] Map administration UI to da-admin-service endpoints
+
+#### Task 2.2: Identify Implementation Status Categories
+**Priority: HIGH | Estimated: 4 hours | Due: 2025-01-04 12:00**
+- [ ] **Categorize each integration point:**
+  - [ ] ✅ **IMPLEMENTED**: Full endpoint exists with correct request/response format
+  - [ ] 🔄 **PARTIAL**: Endpoint exists but requires modification for UI requirements
+  - [ ] ❌ **MISSING**: No endpoint exists, new implementation required
+  - [ ] 🔍 **PLACEHOLDER**: Mock/placeholder implementation exists
+  - [ ] ⚠️ **AUTHENTICATION**: Endpoint exists but authentication integration needed
+- [ ] **Document implementation gaps:**
+  - [ ] List all missing endpoints with detailed requirements
+  - [ ] List all partial implementations with required modifications
+  - [ ] List all authentication gaps requiring SecurityUtils integration
+  - [ ] List all placeholder implementations requiring real backend logic
+- [ ] **Priority assessment for gaps:**
+  - [ ] Rank missing endpoints by UI feature criticality
+  - [ ] Estimate implementation effort for each gap
+  - [ ] Identify dependencies between missing endpoints
+  - [ ] Create implementation timeline for gap resolution
+
+#### Task 2.3: Validate Endpoint Compatibility
+**Priority: MEDIUM | Estimated: 6 hours | Due: 2025-01-04 18:00**
+- [ ] **Request/Response Schema Validation:**
+  - [ ] Compare UI expected data structures with actual endpoint responses
+  - [ ] Identify schema mismatches requiring DTO updates
+  - [ ] Validate pagination, filtering, and sorting compatibility
+  - [ ] Check error response format consistency across services
+- [ ] **Authentication Flow Validation:**
+  - [ ] Verify JWT token format compatibility with UI expectations
+  - [ ] Validate role-based access control implementation
+  - [ ] Check session management and token refresh workflows
+  - [ ] Verify CORS configuration for UI-backend communication
+- [ ] **Performance and Scalability Assessment:**
+  - [ ] Identify potential performance bottlenecks in UI data loading
+  - [ ] Assess endpoint response times for dashboard requirements
+  - [ ] Evaluate batch operation capabilities for bulk UI actions
+  - [ ] Check caching strategies for frequently accessed data
+
+### Phase 3: Gap Analysis & Implementation Planning
+**Timeline: 2025-01-04 to 2025-01-05**  
+**Status: 📅 Planned**
+
+#### Task 3.1: Create Missing Endpoint Specifications
+**Priority: HIGH | Estimated: 6 hours | Due: 2025-01-05 12:00**
+- [ ] **Specify missing dashboard aggregation endpoints:**
+  - [ ] Design KPI calculation endpoints for role-based dashboards
+  - [ ] Design real-time metrics aggregation across multiple services
+  - [ ] Design chart data generation endpoints with time series support
+  - [ ] Design notification and alert summary endpoints
+- [ ] **Specify missing workflow orchestration endpoints:**
+  - [ ] Design end-to-end policy deployment workflows
+  - [ ] Design asset discovery to labeling to policy application workflows
+  - [ ] Design compliance monitoring to violation resolution workflows
+  - [ ] Design cost optimization workflow endpoints
+- [ ] **Specify missing integration endpoints:**
+  - [ ] Design cross-service data aggregation endpoints
+  - [ ] Design event-driven notification endpoints
+  - [ ] Design bulk operation endpoints for UI efficiency
+  - [ ] Design advanced search and filtering endpoints
+
+#### Task 3.2: Update TODO.md with Implementation Requirements
+**Priority: HIGH | Estimated: 2 hours | Due: 2025-01-05 14:00**
+- [ ] **Add comprehensive TODO entries for missing endpoints:**
+  - [ ] Add entries with service assignment, priority, and estimated effort
+  - [ ] Include detailed functional requirements for each missing endpoint
+  - [ ] Include request/response schema specifications
+  - [ ] Include authentication and authorization requirements
+  - [ ] Include testing requirements and acceptance criteria
+- [ ] **Organize TODO entries by service and priority:**
+  - [ ] Group by target microservice for implementation
+  - [ ] Assign priority levels (CRITICAL, HIGH, MEDIUM, LOW)
+  - [ ] Set realistic implementation timelines
+  - [ ] Identify prerequisite dependencies
+
+### Phase 4: Validation & Documentation Finalization
+**Timeline: 2025-01-05 to 2025-01-06**  
+**Status: 📅 Planned**
+
+#### Task 4.1: Review and Validate Complete Integration Plan
+**Priority: HIGH | Estimated: 4 hours | Due: 2025-01-05 18:00**
+- [ ] **Comprehensive plan review:**
+  - [ ] Validate completeness of UI requirement coverage
+  - [ ] Verify accuracy of endpoint mapping
+  - [ ] Check consistency of implementation status assessment
+  - [ ] Ensure alignment with microservice architecture principles
+- [ ] **Stakeholder validation:**
+  - [ ] Review integration plan against UI design requirements
+  - [ ] Validate endpoint specifications against business requirements
+  - [ ] Confirm authentication and security implementation approach
+  - [ ] Verify scalability and performance considerations
+
+#### Task 4.2: Finalize Documentation and Communication
+**Priority: MEDIUM | Estimated: 3 hours | Due: 2025-01-06 12:00**
+- [ ] **Complete integration.md documentation:**
+  - [ ] Finalize executive summary with key findings
+  - [ ] Complete detailed endpoint mapping tables
+  - [ ] Finalize implementation timeline and resource requirements
+  - [ ] Include testing strategy and validation approach
+- [ ] **Update project documentation:**
+  - [ ] Update workinglog.md with comprehensive analysis results
+  - [ ] Update TODO.md with prioritized implementation tasks
+  - [ ] Create implementation roadmap in tasks.md
+  - [ ] Update main project README with integration status
+
+### Success Criteria
+- [ ] **Complete UI-backend integration documentation** in new-ui/docs/api/integration.md
+- [ ] **100% endpoint mapping coverage** for all UI features in UI Plan v1.1
+- [ ] **Accurate implementation status assessment** for all integration points
+- [ ] **Comprehensive gap analysis** with detailed implementation requirements
+- [ ] **Prioritized TODO entries** for all missing/incomplete endpoints
+- [ ] **Validated integration plan** ready for implementation
+
+### Dependencies
+- [ ] Access to UI Plan v1.1 design requirements
+- [ ] Complete microservice API documentation (from codebase analysis)
+- [ ] Understanding of authentication architecture (Keycloak + JWT)
+- [ ] Knowledge of event-driven architecture and Kafka integration
+- [ ] Access to database schema and entity relationship documentation
+
+### Risk Mitigation
+- [ ] **Scope Creep**: Strictly follow UI Plan v1.1 requirements, defer new features
+- [ ] **Technical Debt**: Prioritize long-term architectural solutions over quick fixes
+- [ ] **Integration Complexity**: Break down complex endpoints into smaller, testable components
+- [ ] **Performance Impact**: Consider caching, pagination, and optimization from the start
+- [ ] **Security Gaps**: Ensure all endpoints have proper authentication and authorization
+
+### Notes
+- **Code Quality**: All implementations must follow established coding standards and patterns
+- **Documentation**: Every endpoint must have comprehensive OpenAPI documentation
+- **Testing**: All endpoints must have unit and integration tests
+- **Monitoring**: All endpoints must include proper logging and metrics
+- **Scalability**: Design for production-scale data volumes and concurrent users
+
+---
+
+**Plan Owner**: Development Team  
+**Review Frequency**: Daily during implementation phases  
+**Success Metrics**: Complete UI-backend integration readiness, zero critical gaps  
+**Timeline**: 5 days comprehensive analysis and documentation phase
