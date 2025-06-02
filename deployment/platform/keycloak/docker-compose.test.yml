@@ -1,0 +1,65 @@
+version: '3.8'
+
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0.1
+    container_name: dalab-keycloak-test
+    command: 'start-dev --import-realm'
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin_test_123
+      KC_DB: dev-file
+      KC_FEATURES: scripts
+      KC_HTTP_PORT: 8082
+      KC_HTTPS_PORT: 8445
+      KC_HEALTH_ENABLED: true
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_LOG_LEVEL: WARN
+      # Test-specific configurations
+      KC_CACHE: local
+    ports:
+      - "8082:8082"
+      - "8445:8445"
+    volumes:
+      - keycloak_test_data:/opt/keycloak/data
+      - ./keycloak-import:/opt/keycloak/data/import
+      - ./keycloak-health-check.sh:/opt/keycloak/health-check.sh
+    networks:
+      - dalab-test
+    healthcheck:
+      test: 'bash /opt/keycloak/health-check.sh'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # Frontend test container (optional)
+  frontend-test:
+    build:
+      context: ../../../frontend
+      dockerfile: Dockerfile.test
+    container_name: dalab-frontend-test
+    environment:
+      REACT_APP_ENV: test
+      REACT_APP_API_BASE_URL: http://backend-test:8080/api
+      REACT_APP_KEYCLOAK_URL: http://keycloak:8082
+      REACT_APP_KEYCLOAK_REALM: dalab
+      REACT_APP_KEYCLOAK_CLIENT_ID: dalab-ui
+    ports:
+      - "3001:3000"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - dalab-test
+    profiles:
+      - frontend
+
+networks:
+  dalab-test:
+    driver: bridge
+
+volumes:
+  keycloak_test_data:
+    driver: local 

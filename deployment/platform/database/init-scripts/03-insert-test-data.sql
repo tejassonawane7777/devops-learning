@@ -181,7 +181,7 @@ INSERT INTO dalab_common.dalab_asset_label_assignments (asset_id, label_id, conf
     
     -- Historical Data Archive labels
     ('770e8400-e29b-41d4-a716-446655440005', '660e8400-e29b-41d4-a716-446655440010', 1.0, true, null, 'SYSTEM_POLICY', '{"archive_date": "2024-01-05", "retention_policy": "10_years"}'),
-    ('770e8400-e29b-41d4-a716-446655440005', '660e8400-e29b-41d4-a716-446655440001', 0.75, true, null, 'AUTO_ML', '{"detection_method": "historical_classification", "confidence_reduced": "due_to_age"|}')
+    ('770e8400-e29b-41d4-a716-446655440005', '660e8400-e29b-41d4-a716-446655440001', 0.75, true, null, 'AUTO_ML', '{"detection_method": "historical_classification", "confidence_reduced": "due_to_age"}')
 ON CONFLICT (asset_id, label_id) DO NOTHING;
 
 -- Success message

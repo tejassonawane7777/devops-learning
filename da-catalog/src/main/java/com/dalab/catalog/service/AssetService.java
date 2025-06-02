@@ -384,7 +384,7 @@ public class AssetService implements IAssetService {
         sendAssetChangeEvent(asset, ChangeType.ASSET_UPDATED, removerUserId != null ? removerUserId.toString() : null, details);
         */
     }
-
+    
     @Override
     public AssetUsageAnalyticsDTO getAssetUsageAnalytics(UUID assetId) {
         log.info("Generating usage analytics for asset: {}", assetId);

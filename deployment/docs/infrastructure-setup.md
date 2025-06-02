@@ -1,4 +1,4 @@
-# DALab Infrastructure Setup - Complete ✅
+# DALab Infrastructure Setup Guide
 
 ## Overview
 
@@ -18,6 +18,7 @@ The complete DALab development infrastructure has been successfully set up with 
 - **JWT-based authentication** ready for all services
 - **RBAC support** with predefined roles
 - **Development users** with different permission levels
+- **Social login support** (Google, Facebook OAuth2)
 
 ### 📨 **Message Broker & Streaming**
 - **Apache Kafka** with Zookeeper
@@ -30,7 +31,13 @@ The complete DALab development infrastructure has been successfully set up with 
 - **Session storage** for web applications
 - **Performance optimization** for microservices
 
-### 📊 **Monitoring & Observability** (Optional)
+### 🌐 **Load Balancing & API Gateway**
+- **Nginx** with SSL termination and load balancing
+- **API gateway** routing for all 9 microservices
+- **Rate limiting** and security headers
+- **Static asset caching** and compression
+
+### 📊 **Monitoring & Observability**
 - **Prometheus** for metrics collection
 - **Grafana** for dashboards and visualization
 - **Health checks** for all services
@@ -38,22 +45,43 @@ The complete DALab development infrastructure has been successfully set up with 
 
 ## Quick Start
 
-### 1. Start Infrastructure
+### 1. Start Development Environment
 ```bash
-# Windows
-start-dalab-infrastructure.bat
+# Navigate to deployment directory
+cd deployment
 
-# Or manually
-docker-compose up -d postgresql keycloak zookeeper kafka redis kafka-ui kafka-init
+# Start complete development environment
+./scripts/start-dev.sh
+
+# Or start infrastructure only
+./scripts/start-dev.sh --infrastructure-only
 ```
 
-### 2. Access Services
-- **Database**: `localhost:5432` (dalab/dalab)
-- **Keycloak**: `http://localhost:9080` (admin/admin)
-- **Kafka UI**: `http://localhost:8080`
-- **Redis**: `localhost:6379`
+### 2. Start Production Environment
+```bash
+# Navigate to deployment directory
+cd deployment
 
-### 3. Verify Setup
+# Start production environment
+docker-compose -f environments/prod/docker-compose.yml up -d
+```
+
+### 3. Access Services
+
+#### Development Environment
+- **Database**: `localhost:5432` (dalab/dalab)
+- **Keycloak**: `http://localhost:8180` (admin/admin)
+- **Kafka UI**: `http://localhost:8090`
+- **Redis**: `localhost:6379`
+- **Nginx (API Gateway)**: `http://localhost:80`
+
+#### Production Environment
+- **Nginx (Load Balancer)**: `https://localhost:443`
+- **Keycloak**: `https://localhost:8443`
+- **Grafana**: `https://localhost:3000`
+- **Prometheus**: `https://localhost:9090`
+
+### 4. Verify Setup
 ```bash
 # Check all services are running
 docker-compose ps
@@ -63,6 +91,9 @@ docker-compose exec postgresql psql -U dalab -d dalab_common -c "SELECT COUNT(*)
 
 # Check Kafka topics
 docker-compose exec kafka kafka-topics --bootstrap-server localhost:9092 --list
+
+# Check service health
+curl http://localhost/health
 ```
 
 ## Database Schema
@@ -75,6 +106,7 @@ docker-compose exec kafka kafka-topics --bootstrap-server localhost:9092 --list
 
 ### Service Databases
 Each microservice has its own database:
+- `da_discovery` → `da_discovery_user`
 - `da_catalog` → `da_catalog_user`
 - `da_policyengine` → `da_policyengine_user`
 - `da_reporting` → `da_reporting_user`
@@ -144,7 +176,7 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:9080/realms/jhipster
+          issuer-uri: http://localhost:8180/realms/dalab
 ```
 
 ## Test Data Details
@@ -172,42 +204,65 @@ spring:
 - **Technical**: ML_TRAINING, LOG_DATA
 - **Lifecycle**: ARCHIVED
 
-## File Structure
+## Environment Structure
 
 ```
-├── docker-compose.yml                    # Main infrastructure definition
-├── start-dalab-infrastructure.bat        # Windows startup script
-├── docker/
-│   ├── README.md                         # Detailed infrastructure docs
-│   ├── microservice-config-template.yml  # Service configuration template
-│   ├── init-scripts/                     # Database initialization
-│   │   ├── 00-create-multiple-databases.sh
-│   │   ├── 01-init-extensions.sql
-│   │   ├── 02-create-dalab-common-schema.sql
-│   │   └── 03-insert-test-data.sql
-│   ├── keycloak/                         # Identity management
-│   │   ├── realm-config/jhipster-realm.json
-│   │   └── keycloak-health-check.sh
-│   └── prometheus/                       # Monitoring
-│       └── prometheus.yml
+deployment/
+├── environments/                      # Environment-specific configurations
+│   ├── dev/                          # Development environment
+│   │   ├── docker-compose.yml        # Development services
+│   │   ├── .env.example              # Environment variables template
+│   │   └── README.md                 # Development setup guide
+│   ├── test/                         # Testing environment
+│   └── prod/                         # Production environment
+│       ├── docker-compose.yml        # Production services with HA
+│       ├── .env.example              # Production environment variables
+│       └── README.md                 # Production deployment guide
+├── platform/                         # Infrastructure components
+│   ├── database/                     # Database configurations
+│   │   ├── init-scripts/             # Database initialization
+│   │   │   ├── 00-create-multiple-databases.sh
+│   │   │   ├── 01-init-extensions.sql
+│   │   │   ├── 01-create-schemas-and-users.sql
+│   │   │   ├── 02-create-common-schema.sql
+│   │   │   └── 03-insert-test-data.sql
+│   │   └── docker-compose-database.yml
+│   ├── keycloak/                     # Identity management
+│   │   ├── realm-config/             # Realm configurations
+│   │   │   ├── dalab-realm.json      # DALab realm with social login
+│   │   │   └── jhipster-realm.json   # Legacy realm configuration
+│   │   ├── keycloak-health-check.sh
+│   │   └── env.social-login.example
+│   ├── nginx/                        # Load balancer and API gateway
+│   │   ├── nginx.conf                # Production nginx configuration
+│   │   └── ssl/                      # SSL certificates
+│   ├── kafka/                        # Message broker
+│   ├── prometheus/                   # Monitoring
+│   │   └── prometheus.yml
+│   └── microservice-config-template.yml
+└── scripts/                          # Build and deployment scripts
+    ├── build-all.sh                  # Cross-platform build script
+    ├── build-all.bat                 # Windows build script
+    ├── start-dev.sh                  # Development environment startup
+    └── start-dalab-infrastructure.bat # Infrastructure startup (Windows)
 ```
 
 ## Next Steps
 
 Now that the infrastructure is ready, you can:
 
-1. **Start the infrastructure**: Run `start-dalab-infrastructure.bat`
-2. **Test da-catalog integration**: Update da-catalog to use the infrastructure
-3. **Migrate other services**: Follow the configuration template
+1. **Start the infrastructure**: Run `./scripts/start-dev.sh`
+2. **Test service integration**: All services are configured for infrastructure connectivity
+3. **Deploy to production**: Use production environment configuration
 4. **Set up CI/CD**: Create deployment pipelines
 5. **Add monitoring**: Enable Prometheus/Grafana profiles
 
 ## Troubleshooting
 
 ### Common Issues
-- **Port conflicts**: Ensure ports 5432, 9080, 9092, 6379, 8080 are free
+- **Port conflicts**: Ensure required ports are free (see port configuration guide)
 - **Memory issues**: Allocate at least 4GB RAM to Docker
-- **Startup order**: Wait for PostgreSQL before starting other services
+- **Startup order**: Infrastructure services start in proper dependency order
 
 ### Useful Commands
 ```bash
@@ -225,27 +280,39 @@ docker-compose down
 
 # Stop and remove data (CAUTION)
 docker-compose down -v
+
+# Check service health
+curl http://localhost/health
 ```
 
 ## Security Notes
 
-⚠️ **Development Only**: This setup uses default credentials and is optimized for development ease. For production:
+⚠️ **Development vs Production**: 
 
-- Change all default passwords
-- Enable SSL/TLS
-- Configure proper network security
-- Set up backup strategies
-- Review Keycloak realm settings
+**Development Environment**:
+- Uses default credentials for ease of development
+- HTTP connections for local development
+- Simplified security for debugging
+
+**Production Environment**:
+- Requires proper SSL/TLS certificates
+- Strong passwords and secure credentials
+- Network security and firewall configuration
+- Backup strategies and disaster recovery
+- Monitoring and alerting setup
 
 ## Success Criteria ✅
 
 - ✅ PostgreSQL running with all databases and users created
-- ✅ Keycloak running with imported realm configuration
+- ✅ Keycloak running with imported realm configuration and social login
 - ✅ Kafka running with all topics created
 - ✅ Redis running and accessible
+- ✅ Nginx load balancer configured and operational
 - ✅ Test data loaded and verified
 - ✅ All services healthy and accessible
 - ✅ Configuration templates provided for microservices
 - ✅ Documentation complete with troubleshooting guides
+- ✅ Social login (Google/Facebook) configured and ready
+- ✅ Production-ready SSL/TLS configuration available
 
-The DALab infrastructure is now ready for full-scale microservice development and testing! 
+The DALab infrastructure is now ready for full-scale microservice development, testing, and production deployment! 

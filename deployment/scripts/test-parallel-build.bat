@@ -22,6 +22,9 @@ set start_time=%time%
 echo Build started at: %start_time%
 echo.
 
+REM Navigate to root directory for build
+cd /d "%~dp0..\.."
+
 REM Run the build with info logging to see parallel execution
 gradlew clean build --info --parallel --build-cache
 

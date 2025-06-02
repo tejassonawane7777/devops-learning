@@ -1,0 +1,504 @@
+{
+  "id": "dalab",
+  "realm": "dalab",
+  "displayName": "Data Automation Lab",
+  "displayNameHtml": "<div class=\"kc-logo-text\"><span>Data Automation Lab</span></div>",
+  "notBefore": 0,
+  "defaultSignatureAlgorithm": "RS256",
+  "revokeRefreshToken": false,
+  "refreshTokenMaxReuse": 0,
+  "accessTokenLifespan": 300,
+  "accessTokenLifespanForImplicitFlow": 900,
+  "ssoSessionIdleTimeout": 1800,
+  "ssoSessionMaxLifespan": 36000,
+  "ssoSessionIdleTimeoutRememberMe": 0,
+  "ssoSessionMaxLifespanRememberMe": 0,
+  "offlineSessionIdleTimeout": 2592000,
+  "offlineSessionMaxLifespanEnabled": false,
+  "offlineSessionMaxLifespan": 5184000,
+  "clientSessionIdleTimeout": 0,
+  "clientSessionMaxLifespan": 0,
+  "clientOfflineSessionIdleTimeout": 0,
+  "clientOfflineSessionMaxLifespan": 0,
+  "accessCodeLifespan": 60,
+  "accessCodeLifespanUserAction": 300,
+  "accessCodeLifespanLogin": 1800,
+  "actionTokenGeneratedByAdminLifespan": 43200,
+  "actionTokenGeneratedByUserLifespan": 300,
+  "oauth2DeviceCodeLifespan": 600,
+  "oauth2DevicePollingInterval": 5,
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": false,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 30,
+  "roles": {
+    "realm": [
+      {
+        "id": "8e986fb5-dafb-43bf-a7c2-7e57572d3d80",
+        "name": "ROLE_ADMIN",
+        "description": "Data Automation Lab administrator role",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      },
+      {
+        "id": "ec5705e1-fc1d-4d21-8364-abd3bd4efcd0",
+        "name": "ROLE_CDO",
+        "description": "Chief Data Officer role",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      },
+      {
+        "id": "f1b19afd-f612-4a79-bdf8-26a99b89b10b",
+        "name": "ROLE_DIRECTOR",
+        "description": "Director role (Engineering/Product)",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      },
+      {
+        "id": "a2c73e7b-a2d7-40e9-8ebc-2af00454e8aa",
+        "name": "ROLE_DATA_ENGINEER",
+        "description": "Data Engineer role",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      },
+      {
+        "id": "b3d84f8c-b3e8-41fa-9fcd-3bf01555f9bb",
+        "name": "ROLE_DATA_SCIENTIST",
+        "description": "Data Scientist role",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      },
+      {
+        "id": "e1b19afd-f612-4a79-bdf8-26a99b89b10b",
+        "name": "offline_access",
+        "description": "${role_offline-access}",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      },
+      {
+        "id": "d2b73e7b-a2d7-40e9-8ebc-2af00454e8aa",
+        "name": "default-roles-dalab",
+        "description": "${role_default-roles}",
+        "composite": true,
+        "composites": {
+          "realm": ["offline_access", "uma_authorization"],
+          "client": {
+            "account": ["view-profile", "manage-account"]
+          }
+        },
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      },
+      {
+        "id": "2eec61d0-9581-4dbf-8c7b-f32dc5fac3ce",
+        "name": "uma_authorization",
+        "description": "${role_uma_authorization}",
+        "composite": false,
+        "clientRole": false,
+        "containerId": "dalab",
+        "attributes": {}
+      }
+    ]
+  },
+  "groups": [
+    {
+      "id": "afb0c768-ab0f-454c-a8ea-bc9e70b50248",
+      "name": "Administrators",
+      "path": "/Administrators",
+      "attributes": {},
+      "realmRoles": ["ROLE_ADMIN"],
+      "clientRoles": {},
+      "subGroups": []
+    },
+    {
+      "id": "bfc1c769-bc1f-455d-b9fb-cd9f71c51249",
+      "name": "CDOs",
+      "path": "/CDOs",
+      "attributes": {},
+      "realmRoles": ["ROLE_CDO"],
+      "clientRoles": {},
+      "subGroups": []
+    },
+    {
+      "id": "cfd2d86a-cd2g-466e-cafc-de9g82d62350",
+      "name": "Directors",
+      "path": "/Directors",
+      "attributes": {},
+      "realmRoles": ["ROLE_DIRECTOR"],
+      "clientRoles": {},
+      "subGroups": []
+    },
+    {
+      "id": "dge3e97b-de3h-577f-dbgd-ef9h93e73461",
+      "name": "DataEngineers",
+      "path": "/DataEngineers",
+      "attributes": {},
+      "realmRoles": ["ROLE_DATA_ENGINEER"],
+      "clientRoles": {},
+      "subGroups": []
+    },
+    {
+      "id": "ehf4fa8c-ef4i-688g-echd-fg9i04f84572",
+      "name": "DataScientists",
+      "path": "/DataScientists",
+      "attributes": {},
+      "realmRoles": ["ROLE_DATA_SCIENTIST"],
+      "clientRoles": {},
+      "subGroups": []
+    }
+  ],
+  "defaultRole": {
+    "id": "d2b73e7b-a2d7-40e9-8ebc-2af00454e8aa",
+    "name": "default-roles-dalab",
+    "description": "${role_default-roles}",
+    "composite": true,
+    "clientRole": false,
+    "containerId": "dalab"
+  },
+  "requiredCredentials": ["password"],
+  "otpPolicyType": "totp",
+  "otpPolicyAlgorithm": "HmacSHA1",
+  "otpPolicyInitialCounter": 0,
+  "otpPolicyDigits": 6,
+  "otpPolicyLookAheadWindow": 1,
+  "otpPolicyPeriod": 30,
+  "otpPolicyCodeReusable": false,
+  "otpSupportedApplications": ["totpAppGoogleName", "totpAppFreeOTPName", "totpAppMicrosoftAuthenticatorName"],
+  "clients": [
+    {
+      "id": "6e8deddb-b4d6-4e2e-b389-b397d3f74fcd",
+      "clientId": "dalab-ui",
+      "rootUrl": "http://localhost:3000",
+      "adminUrl": "http://localhost:3000",
+      "surrogateAuthRequired": false,
+      "enabled": true,
+      "alwaysDisplayInConsole": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "dalab-ui-secret",
+      "redirectUris": [
+        "http://localhost:3000/*",
+        "http://127.0.0.1:3000/*",
+        "https://localhost:3000/*",
+        "https://127.0.0.1:3000/*"
+      ],
+      "webOrigins": ["*"],
+      "notBefore": 0,
+      "bearerOnly": false,
+      "consentRequired": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "publicClient": true,
+      "frontchannelLogout": false,
+      "protocol": "openid-connect",
+      "attributes": {
+        "saml.assertion.signature": "false",
+        "saml.force.post.binding": "false",
+        "saml.multivalued.roles": "false",
+        "saml.encrypt": "false",
+        "post.logout.redirect.uris": "+",
+        "saml.server.signature": "false",
+        "saml.server.signature.keyinfo.ext": "false",
+        "exclude.session.state.from.auth.response": "false",
+        "saml_force_name_id_format": "false",
+        "saml.client.signature": "false",
+        "tls.client.certificate.bound.access.tokens": "false",
+        "saml.authnstatement": "false",
+        "display.on.consent.screen": "false",
+        "saml.onetimeuse.condition": "false"
+      },
+      "authenticationFlowBindingOverrides": {},
+      "fullScopeAllowed": true,
+      "nodeReRegistrationTimeout": -1,
+      "defaultClientScopes": ["web-origins", "acr", "dalab", "roles", "profile", "email"],
+      "optionalClientScopes": ["address", "phone", "offline_access", "microprofile-jwt"]
+    }
+  ],
+  "clientScopes": [
+    {
+      "id": "9816de82-24b7-42fe-a85a-1264868ec293",
+      "name": "dalab",
+      "description": "Data Automation Lab specific claims",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "false",
+        "display.on.consent.screen": "false"
+      },
+      "protocolMappers": [
+        {
+          "id": "69729907-8d1c-4961-81c0-91766f548cc9",
+          "name": "roles",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-realm-role-mapper",
+          "consentRequired": false,
+          "config": {
+            "multivalued": "true",
+            "userinfo.token.claim": "true",
+            "id.token.claim": "false",
+            "access.token.claim": "true",
+            "claim.name": "roles",
+            "jsonType.label": "String"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "4c973896-5761-41fc-8217-07c5d13a004b",
+      "createdTimestamp": 1505479415590,
+      "username": "admin",
+      "enabled": true,
+      "totp": false,
+      "emailVerified": true,
+      "firstName": "Admin",
+      "lastName": "Administrator",
+      "email": "admin@dalab.com",
+      "credentials": [
+        {
+          "id": "b860462b-9b02-48ba-9523-d3a8926a917b",
+          "type": "password",
+          "createdDate": 1505479429154,
+          "secretData": "{\"value\":\"4pf9K2jWSCcHC+CwsZP/qidN5pSmDUe6AX6wBerSGdBVKkExay8MWKx+EKmaaObZW6FVsD8vdW/ZsyUFD9gJ1Q==\",\"salt\":\"1/qNkZ5kr77jOMOBPBogGw==\"}",
+          "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\"}"
+        }
+      ],
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": ["offline_access", "uma_authorization", "ROLE_ADMIN"],
+      "clientRoles": {
+        "account": ["view-profile", "manage-account"]
+      },
+      "notBefore": 0,
+      "groups": ["/Administrators"]
+    },
+    {
+      "id": "5d084a07-6872-5gd4-9328-18d6e14b115c",
+      "createdTimestamp": 1505479415590,
+      "username": "cdo",
+      "enabled": true,
+      "totp": false,
+      "emailVerified": true,
+      "firstName": "Sarah",
+      "lastName": "Johnson",
+      "email": "cdo@dalab.com",
+      "credentials": [
+        {
+          "id": "c971573c-2f03-59cb-a634-e4a8b37a028c",
+          "type": "password",
+          "createdDate": 1505479429154,
+          "secretData": "{\"value\":\"4pf9K2jWSCcHC+CwsZP/qidN5pSmDUe6AX6wBerSGdBVKkExay8MWKx+EKmaaObZW6FVsD8vdW/ZsyUFD9gJ1Q==\",\"salt\":\"1/qNkZ5kr77jOMOBPBogGw==\"}",
+          "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\"}"
+        }
+      ],
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": ["offline_access", "uma_authorization", "ROLE_CDO"],
+      "clientRoles": {
+        "account": ["view-profile", "manage-account"]
+      },
+      "notBefore": 0,
+      "groups": ["/CDOs"]
+    },
+    {
+      "id": "6e195b18-7983-6he5-a439-29e7f25c226d",
+      "createdTimestamp": 1505479415590,
+      "username": "director",
+      "enabled": true,
+      "totp": false,
+      "emailVerified": true,
+      "firstName": "Michael",
+      "lastName": "Chen",
+      "email": "director@dalab.com",
+      "credentials": [
+        {
+          "id": "da82684d-3g14-6adc-b745-f5b9c48b139d",
+          "type": "password",
+          "createdDate": 1505479429154,
+          "secretData": "{\"value\":\"4pf9K2jWSCcHC+CwsZP/qidN5pSmDUe6AX6wBerSGdBVKkExay8MWKx+EKmaaObZW6FVsD8vdW/ZsyUFD9gJ1Q==\",\"salt\":\"1/qNkZ5kr77jOMOBPBogGw==\"}",
+          "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\"}"
+        }
+      ],
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": ["offline_access", "uma_authorization", "ROLE_DIRECTOR"],
+      "clientRoles": {
+        "account": ["view-profile", "manage-account"]
+      },
+      "notBefore": 0,
+      "groups": ["/Directors"]
+    },
+    {
+      "id": "7f2a6c29-8a94-7if6-b54a-3af8g36d337e",
+      "createdTimestamp": 1505479415590,
+      "username": "dataengineer",
+      "enabled": true,
+      "totp": false,
+      "emailVerified": true,
+      "firstName": "Emily",
+      "lastName": "Rodriguez",
+      "email": "dataengineer@dalab.com",
+      "credentials": [
+        {
+          "id": "eb93795e-4h25-7bed-c856-g6cad59c24ae",
+          "type": "password",
+          "createdDate": 1505479429154,
+          "secretData": "{\"value\":\"4pf9K2jWSCcHC+CwsZP/qidN5pSmDUe6AX6wBerSGdBVKkExay8MWKx+EKmaaObZW6FVsD8vdW/ZsyUFD9gJ1Q==\",\"salt\":\"1/qNkZ5kr77jOMOBPBogGw==\"}",
+          "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\"}"
+        }
+      ],
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": ["offline_access", "uma_authorization", "ROLE_DATA_ENGINEER"],
+      "clientRoles": {
+        "account": ["view-profile", "manage-account"]
+      },
+      "notBefore": 0,
+      "groups": ["/DataEngineers"]
+    },
+    {
+      "id": "8g3b7d3a-9ba5-8jg7-c65b-4bga47e448f",
+      "createdTimestamp": 1505479415590,
+      "username": "datascientist",
+      "enabled": true,
+      "totp": false,
+      "emailVerified": true,
+      "firstName": "David",
+      "lastName": "Kumar",
+      "email": "datascientist@dalab.com",
+      "credentials": [
+        {
+          "id": "fca48a6f-5i36-8cfe-d967-h7dbe6ad35bf",
+          "type": "password",
+          "createdDate": 1505479429154,
+          "secretData": "{\"value\":\"4pf9K2jWSCcHC+CwsZP/qidN5pSmDUe6AX6wBerSGdBVKkExay8MWKx+EKmaaObZW6FVsD8vdW/ZsyUFD9gJ1Q==\",\"salt\":\"1/qNkZ5kr77jOMOBPBogGw==\"}",
+          "credentialData": "{\"hashIterations\":27500,\"algorithm\":\"pbkdf2-sha256\"}"
+        }
+      ],
+      "disableableCredentialTypes": [],
+      "requiredActions": [],
+      "realmRoles": ["offline_access", "uma_authorization", "ROLE_DATA_SCIENTIST"],
+      "clientRoles": {
+        "account": ["view-profile", "manage-account"]
+      },
+      "notBefore": 0,
+      "groups": ["/DataScientists"]
+    }
+  ],
+  "identityProviders": [
+    {
+      "alias": "google",
+      "displayName": "Google",
+      "providerId": "google",
+      "enabled": true,
+      "updateProfileFirstLoginMode": "on",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${GOOGLE_CLIENT_ID:your-google-client-id}",
+        "clientSecret": "${GOOGLE_CLIENT_SECRET:your-google-client-secret}",
+        "hostedDomain": "",
+        "userInfoUrl": "https://www.googleapis.com/oauth2/v2/userinfo",
+        "tokenUrl": "https://www.googleapis.com/oauth2/v4/token",
+        "authUrl": "https://accounts.google.com/o/oauth2/v2/auth",
+        "defaultScope": "openid profile email",
+        "syncMode": "IMPORT"
+      }
+    },
+    {
+      "alias": "facebook",
+      "displayName": "Facebook",
+      "providerId": "facebook",
+      "enabled": true,
+      "updateProfileFirstLoginMode": "on",
+      "trustEmail": true,
+      "storeToken": false,
+      "addReadTokenRoleOnCreate": false,
+      "authenticateByDefault": false,
+      "linkOnly": false,
+      "firstBrokerLoginFlowAlias": "first broker login",
+      "config": {
+        "clientId": "${FACEBOOK_APP_ID:your-facebook-app-id}",
+        "clientSecret": "${FACEBOOK_APP_SECRET:your-facebook-app-secret}",
+        "defaultScope": "email",
+        "syncMode": "IMPORT"
+      }
+    }
+  ],
+  "identityProviderMappers": [
+    {
+      "name": "google-user-attribute-mapper",
+      "identityProviderAlias": "google",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "syncMode": "INHERIT",
+        "claim": "email",
+        "user.attribute": "email"
+      }
+    },
+    {
+      "name": "google-role-mapper",
+      "identityProviderAlias": "google",
+      "identityProviderMapper": "oidc-role-idp-mapper",
+      "config": {
+        "syncMode": "INHERIT",
+        "claim": "email",
+        "claim.value": "*@company.com",
+        "role": "ROLE_DATA_ENGINEER"
+      }
+    },
+    {
+      "name": "facebook-user-attribute-mapper", 
+      "identityProviderAlias": "facebook",
+      "identityProviderMapper": "oidc-user-attribute-idp-mapper",
+      "config": {
+        "syncMode": "INHERIT",
+        "claim": "email",
+        "user.attribute": "email"
+      }
+    },
+    {
+      "name": "facebook-role-mapper",
+      "identityProviderAlias": "facebook", 
+      "identityProviderMapper": "oidc-role-idp-mapper",
+      "config": {
+        "syncMode": "INHERIT",
+        "claim": "email",
+        "claim.value": "*@company.com",
+        "role": "ROLE_DATA_ENGINEER"
+      }
+    }
+  ]
+} 
