@@ -253,18 +253,28 @@ docker-compose exec kafka bash
 ## File Structure
 
 ```
-docker/
-├── init-scripts/              # Database initialization
-│   ├── 00-create-multiple-databases.sh
-│   ├── 01-init-extensions.sql
-│   ├── 02-create-dalab-common-schema.sql
-│   └── 03-insert-test-data.sql
+platform/
+├── database/                  # Database configuration
+│   ├── init-scripts/          # Database initialization scripts
+│   │   ├── 00-create-multiple-databases.sh
+│   │   ├── 01-init-extensions.sql
+│   │   ├── 01-create-schemas-and-users.sql
+│   │   ├── 02-create-common-schema.sql
+│   │   └── 03-insert-test-data.sql
+│   └── docker-compose-database.yml
 ├── keycloak/                  # Keycloak configuration
 │   ├── realm-config/
-│   │   └── jhipster-realm.json
+│   │   ├── jhipster-realm.json
+│   │   └── dalab-realm.json
 │   └── keycloak-health-check.sh
+├── nginx/                     # Load balancer configuration
+│   └── nginx.conf
 ├── prometheus/                # Monitoring configuration
 │   └── prometheus.yml
+├── kafka/                     # Kafka configuration
+├── monitoring/                # Monitoring stack
+├── grafana/                   # Grafana dashboards
+├── microservice-config-template.yml  # Service configuration template
 └── README.md                  # This file
 ```
 

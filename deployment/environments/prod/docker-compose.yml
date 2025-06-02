@@ -15,7 +15,7 @@ services:
       POSTGRES_MULTIPLE_DATABASES: discovery,catalog,policyengine,reporting,autolabel,autoarchival,autodelete,autocompliance,adminservice,common
     volumes:
       - postgres_data_primary:/var/lib/postgresql/data
-      - ../platform/init-scripts:/docker-entrypoint-initdb.d
+      - ../platform/database/init-scripts:/docker-entrypoint-initdb.d
     networks:
       - dalab-network
     ports:
