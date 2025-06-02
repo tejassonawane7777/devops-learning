@@ -24,9 +24,11 @@ deployment/
 ├── gradle/               # Gradle wrapper for deployment scripts
 │   └── wrapper/          # Gradle wrapper files (deployment copy)
 └── docs/                 # Deployment documentation
-    ├── port-configuration.md
-    ├── port-fixes-summary.md
-    └── aggregation-workflow-architecture.md
+    ├── docker-microservices.md     # Docker configuration for all microservices
+    ├── infrastructure-setup.md     # Platform infrastructure deployment
+    ├── deployment-structure.md     # Overall deployment architecture
+    ├── port-configuration.md      # Service port mappings and networking
+    └── port-fixes-summary.md      # Port configuration changes summary
 ```
 
 ### 📋 Directory Organization Notes
@@ -211,6 +213,7 @@ docker-compose up -d
 ## 📚 Documentation
 
 ### Configuration Guides
+- **[Docker Microservices](docs/docker-microservices.md)** - Standardized Docker configuration for all 10 microservices
 - **[Infrastructure Setup Guide](docs/infrastructure-setup.md)** - Complete infrastructure deployment and configuration
 - **[Port Configuration Guide](docs/port-configuration.md)** - Complete port allocation and networking setup
 - **[Development Environment Setup](environments/dev/README.md)** - Comprehensive development guide
