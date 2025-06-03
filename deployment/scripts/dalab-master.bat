@@ -70,6 +70,9 @@ set FRONTEND_SERVICES=new-ui/frontend
 REM Infrastructure services startup order
 set INFRASTRUCTURE_SERVICES=postgresql redis zookeeper kafka kafka-init kafka-ui keycloak
 
+REM Jump to main execution
+goto :main
+
 REM ==================== LOGGING FUNCTIONS ====================
 
 :log
@@ -77,23 +80,23 @@ echo [%date% %time%] %~1
 goto :eof
 
 :success
-echo [%date% %time%] [92m✅ %~1[0m
+echo [%date% %time%] [SUCCESS] %~1
 goto :eof
 
 :error
-echo [%date% %time%] [91m❌ %~1[0m
+echo [%date% %time%] [ERROR] %~1
 goto :eof
 
 :warning
-echo [%date% %time%] [93m⚠️  %~1[0m
+echo [%date% %time%] [WARNING] %~1
 goto :eof
 
 :info
-echo [%date% %time%] [96mℹ️  %~1[0m
+echo [%date% %time%] [INFO] %~1
 goto :eof
 
 :debug
-echo [%date% %time%] [95m🔍 %~1[0m
+echo [%date% %time%] [DEBUG] %~1
 goto :eof
 
 REM ==================== UTILITY FUNCTIONS ====================
@@ -147,6 +150,20 @@ goto :eof
 set COMMAND=%~1
 shift
 
+REM Handle help command immediately
+if "%COMMAND%"=="help" (
+    call :show_help
+    exit /b 0
+)
+if "%COMMAND%"=="--help" (
+    call :show_help
+    exit /b 0
+)
+if "%COMMAND%"=="-h" (
+    call :show_help
+    exit /b 0
+)
+
 REM Parse environment if provided as second argument
 if "%~1"=="dev" set ENVIRONMENT=dev& shift& goto :parse_options
 if "%~1"=="test" set ENVIRONMENT=test& shift& goto :parse_options
@@ -165,8 +182,6 @@ if "%~1"=="--services-only" set SERVICES_ONLY=true& shift& goto :parse_options
 if "%~1"=="--detached" set DETACHED=true& shift& goto :parse_options
 if "%~1"=="--logs" set SHOW_LOGS=true& shift& goto :parse_options
 if "%~1"=="--health-check" set HEALTH_CHECK=true& shift& goto :parse_options
-if "%~1"=="--help" call :show_help& exit /b 0
-if "%~1"=="-h" call :show_help& exit /b 0
 
 REM Handle --services=LIST parameter
 echo %~1 | findstr /r "^--services=" >nul
@@ -796,4 +811,5 @@ if "%COMMAND%"=="build" (
 goto :eof
 
 REM Execute main function
+echo [DEBUG] About to call main function with arguments: %*
 call :main %* 
