@@ -1,249 +1,306 @@
-# DALab Deployment Infrastructure
+# DALab Deployment Guide
 
-This deployment project centralizes all infrastructure, configuration, and deployment scripts for the DALab (Data Automation Lab) platform across development, test, and production environments.
+This directory contains all deployment-related configurations, scripts, and documentation for the DALab microservices platform.
 
-## 📁 Project Structure
+## 🚀 Quick Start - Master Scripts
+
+**New Unified Approach**: Use the master scripts for all build and deployment operations across different environments.
+
+### Linux/macOS
+```bash
+# Build all services for development
+./deployment/scripts/dalab-master.sh build dev
+
+# Start infrastructure and all services for development
+./deployment/scripts/dalab-master.sh start dev
+
+# Build and start everything in one go
+./deployment/scripts/dalab-master.sh build dev && ./deployment/scripts/dalab-master.sh start dev
+```
+
+### Windows
+```batch
+REM Build all services for development
+deployment\scripts\dalab-master.bat build dev
+
+REM Start infrastructure and all services for development
+deployment\scripts\dalab-master.bat start dev
+
+REM Build and start everything in one go
+deployment\scripts\dalab-master.bat build dev && deployment\scripts\dalab-master.bat start dev
+```
+
+## 📋 Master Script Commands
+
+### Available Commands
+- `build` - Build services for specified environment
+- `start` - Start services for specified environment
+- `restart` - Restart services for specified environment
+- `stop` - Stop services for specified environment
+- `status` - Show status of services
+- `clean` - Clean build artifacts and containers
+- `help` - Show detailed help
+
+### Environments
+- `dev` - Development environment (default)
+- `test` - Test environment  
+- `prod` - Production environment
+
+### Build Options
+- `--skip-tests` - Skip running tests during build
+- `--skip-docker` - Skip Docker image building
+- `--parallel` - Build services in parallel (default)
+- `--sequential` - Build services sequentially
+- `--services=LIST` - Build specific services only (comma-separated)
+- `--frontend-only` - Build only frontend services
+- `--backend-only` - Build only backend services
+
+### Start Options
+- `--infrastructure-only` - Start only infrastructure services
+- `--services-only` - Start only microservices (requires infra running)
+- `--detached` - Run in detached mode (default)
+- `--logs` - Show logs after startup
+- `--health-check` - Wait for health checks before proceeding
+
+## 📝 Usage Examples
+
+### Development Workflow
+```bash
+# Full development setup
+./dalab-master.sh build dev --skip-docker
+./dalab-master.sh start dev --health-check
+
+# Start only infrastructure (for local service development)
+./dalab-master.sh start dev --infrastructure-only
+
+# Build specific services only
+./dalab-master.sh build dev --services=da-catalog,da-discovery
+
+# Frontend development
+./dalab-master.sh build dev --frontend-only
+./dalab-master.sh start dev --infrastructure-only
+```
+
+### Production Deployment
+```bash
+# Production build with all checks
+./dalab-master.sh build prod
+
+# Production start with health checks and logs
+./dalab-master.sh start prod --health-check --logs
+```
+
+### Maintenance Operations
+```bash
+# Check service status
+./dalab-master.sh status dev
+
+# View logs
+./dalab-master.sh logs dev
+
+# Clean restart
+./dalab-master.sh clean dev
+./dalab-master.sh build dev
+./dalab-master.sh start dev
+```
+
+## 🏗️ Architecture Overview
+
+The DALab platform consists of:
+
+### Infrastructure Services
+- **PostgreSQL** - Primary database (port 5432)
+- **Keycloak** - Authentication and authorization (port 8180)
+- **Kafka** - Event streaming platform (port 9092)
+- **Kafka UI** - Kafka management interface (port 8090)
+- **Redis** - Caching and session storage (port 6379)
+- **Zookeeper** - Kafka coordination (port 2181)
+
+### Microservices
+- **da-discovery** - Asset discovery service (port 8080)
+- **da-catalog** - Data catalog and metadata management (port 8081)
+- **da-policyengine** - Policy management and evaluation (port 8082)
+- **da-reporting** - Reporting and notification service (port 8083)
+- **da-autolabel** - Smart labeling with ML/AI (port 8084)
+- **da-autoarchival** - Automated archival management (port 8085)
+- **da-autodelete** - Secure deletion automation (port 8086)
+- **da-autocompliance** - Compliance monitoring (port 8087)
+- **da-admin-service** - Administration and system management (port 8088)
+
+### Frontend
+- **new-ui** - React-based user interface (port 3000)
+
+## 📂 Directory Structure
 
 ```
 deployment/
-├── environments/          # Environment-specific configurations
-│   ├── dev/              # Development environment
-│   ├── test/             # Testing environment
-│   └── prod/             # Production environment
-├── platform/             # Infrastructure components
-│   ├── nginx/            # Load balancer and API gateway
-│   ├── keycloak/         # Identity and access management
-│   ├── database/         # Database configurations and init scripts
-│   ├── monitoring/       # Prometheus and Grafana
-│   └── kafka/            # Message broker configuration
-├── scripts/              # Build and deployment scripts
-│   ├── build-all.sh      # Linux/macOS build script
-│   ├── build-all.bat     # Windows build script
-│   ├── start-dev.sh      # Development environment startup
-│   └── test-parallel-build.bat  # Build performance testing
-├── gradle/               # Gradle wrapper for deployment scripts
-│   └── wrapper/          # Gradle wrapper files (deployment copy)
-└── docs/                 # Deployment documentation
-    ├── docker-microservices.md     # Docker configuration for all microservices
-    ├── infrastructure-setup.md     # Platform infrastructure deployment
-    ├── deployment-structure.md     # Overall deployment architecture
-    ├── port-configuration.md      # Service port mappings and networking
-    └── port-fixes-summary.md      # Port configuration changes summary
+├── scripts/
+│   ├── dalab-master.sh              # 🆕 Unified Linux/macOS script
+│   ├── dalab-master.bat             # 🆕 Unified Windows script
+│   ├── diagnose-startup-issues.bat  # Diagnostic utilities
+│   └── (legacy scripts - deprecated)
+├── environments/
+│   ├── dev/                         # Development environment
+│   ├── test/                        # Test environment
+│   └── prod/                        # Production environment
+├── docs/                            # Deployment documentation
+├── logs/                            # Build and runtime logs
+└── README.md                        # This file
 ```
 
-### 📋 Directory Organization Notes
+## 🔧 Environment Configuration
 
-- **gradle/**: Deployment-specific copy of Gradle wrapper for deployment scripts
-- **Root gradle/**: Main Gradle wrapper used by root build system (gradlew)
-- **platform/**: All infrastructure components organized by service type
-- **environments/**: Complete environment configurations for dev/test/prod
-- **scripts/**: All build, deployment, and utility scripts centralized
+Each environment directory contains:
+- `docker-compose.yml` - Infrastructure services
+- `docker-compose.microservices.yml` - Microservices
+- `env.{environment}.example` - Environment variables template
+- `.env.{environment}` - Actual environment variables (create from example)
 
-## 🎯 Key Features
+### Setting Up Environment Variables
 
-### Environment Management
-- **Development**: Full stack with hot-reload, debug capabilities
-- **Test**: Isolated testing environment with test data
-- **Production**: High-availability, secure, optimized configuration
+1. Copy the example file:
+   ```bash
+   cd deployment/environments/dev
+   cp env.dev.example .env.dev
+   ```
 
-### Platform Components
-- **Keycloak**: OAuth2/OIDC authentication with social login
-- **PostgreSQL**: Multi-database setup for all 9 microservices
-- **Kafka**: Event-driven messaging for Smart Agents
-- **Redis**: Caching and session management
-- **Monitoring**: Grafana dashboards and Prometheus metrics
+2. Edit `.env.dev` with your specific configurations:
+   ```bash
+   # Database configuration
+   POSTGRES_PASSWORD=your_secure_password
+   
+   # Keycloak configuration
+   KEYCLOAK_ADMIN_PASSWORD=your_admin_password
+   
+   # Social login (optional)
+   GOOGLE_CLIENT_ID=your_google_client_id
+   GOOGLE_CLIENT_SECRET=your_google_client_secret
+   ```
 
-### Microservices Support
-- **9 Spring Boot Services**: da-discovery, da-catalog, da-policyengine, da-reporting, da-autolabel, da-autoarchival, da-autodelete, da-autocompliance, da-admin-service
-- **Frontend**: React TypeScript UI with Keycloak integration
-- **Common Libraries**: da-protos for shared entities and protobuf
+## 🚨 Prerequisites
 
-## 🚀 Quick Start
+### Required Software
+- **Docker** (v20.10+) and **Docker Compose** (v2.0+)
+- **Java 21** (for backend services)
+- **Node.js 18+** (for frontend)
+- **Git** (for source code management)
 
-### Development Environment
+### System Requirements
+- **RAM**: Minimum 8GB, Recommended 16GB
+- **Storage**: 10GB free space
+- **CPU**: 4+ cores recommended
+- **Network**: Internet access for downloading dependencies
+
+### Platform-Specific Requirements
+
+**Windows:**
+- WSL2 enabled (recommended for better Docker performance)
+- Windows Terminal or PowerShell 5.1+
+
+**macOS:**
+- Homebrew (for dependency management)
+- Xcode Command Line Tools
+
+**Linux:**
+- Docker installed via package manager
+- User added to docker group
+
+## 📊 Service Health Monitoring
+
+The master scripts include built-in health checks for all services:
+
+### Infrastructure Health
+- PostgreSQL: Database connectivity
+- Kafka: Topic listing capability  
+- Keycloak: Admin API responsiveness
+- Redis: Connection testing
+
+### Microservice Health
+All microservices expose Spring Boot Actuator health endpoints at:
+`http://localhost:{port}/actuator/health`
+
+### Health Check Timeouts
+- Infrastructure services: 30-60 seconds
+- Microservices: 30 seconds per service
+- Overall startup: ~5-10 minutes for full stack
+
+## 🐛 Troubleshooting
+
+### Common Issues
+
+**Docker not running:**
 ```bash
-# 1. Start development infrastructure
-cd deployment/environments/dev
-./start-dev.sh
+# Check Docker status
+docker info
 
-# 2. Access services
-# - Frontend: http://localhost:3000
-# - Keycloak: http://localhost:8180
-# - Kafka UI: http://localhost:8090
-# - Database: localhost:5432
+# Start Docker (Linux)
+sudo systemctl start docker
+
+# Start Docker Desktop (Windows/macOS)
 ```
 
-### Production Environment
+**Port conflicts:**
 ```bash
-# 1. Configure environment variables
-cp deployment/environments/prod/.env.example .env
-# Edit .env with your configuration
+# Check what's using a port
+netstat -tulpn | grep :8080  # Linux
+netstat -an | findstr :8080  # Windows
 
-# 2. Deploy production stack
-cd deployment/environments/prod
-docker-compose up -d
-
-# 3. Access via HTTPS
-# - Frontend: https://localhost
-# - API Gateway: https://localhost/api/v1/*
-# - Keycloak: https://localhost/auth
+# Kill process using port
+sudo kill -9 $(lsof -t -i:8080)  # Linux/macOS
 ```
 
-## 📋 Environment Configurations
+**Memory issues:**
+- Increase Docker memory allocation to 8GB+
+- Close other applications
+- Use `--sequential` build option to reduce parallel load
 
-### Development (`environments/dev/`)
-- Docker Compose setup with hot-reload
-- Debug ports exposed for all services
-- Test data pre-loaded
-- Social login with development OAuth apps
+**Build failures:**
+```bash
+# Clean everything and rebuild
+./dalab-master.sh clean dev
+./dalab-master.sh build dev --sequential
+```
 
-### Test (`environments/test/`)
-- Clean slate testing environment
-- Automated test data setup
-- Performance monitoring enabled
-- Integration test configuration
+### Log Locations
+- Build logs: `deployment/logs/build/`
+- Docker logs: `deployment/logs/docker/`
+- Runtime logs: Use `./dalab-master.sh logs dev`
 
-### Production (`environments/prod/`)
-- High-availability setup
-- SSL/TLS termination
-- Resource optimization
-- Backup and monitoring
-- Security hardening
+### Diagnostic Tools
+```bash
+# Run comprehensive diagnostics
+./deployment/scripts/diagnose-startup-issues.bat  # Windows
+```
 
-## 🔧 Platform Components
+## 🔄 Migration from Legacy Scripts
 
-### Keycloak Authentication
-- OAuth2/OIDC provider
-- Social login (Google, Facebook)
-- Role-based access control (9 roles)
-- Multi-realm support
+### Deprecated Scripts (still available but not recommended)
+- `build-all.sh` / `build-all.bat` → Use `dalab-master.sh build`
+- `start-all-unified.bat` → Use `dalab-master.bat start`
+- `build-docker-images.sh` → Use `dalab-master.sh build`
+- `start-microservices.sh` → Use `dalab-master.sh start --services-only`
 
-### Database Infrastructure
-- PostgreSQL cluster setup
-- 10 databases (9 services + common)
-- Automated schema migration
-- Backup and recovery
+### Migration Steps
+1. Replace old script calls with master script commands
+2. Update CI/CD pipelines to use new scripts
+3. Update documentation to reference master scripts
+4. Test new scripts in development environment
 
-### Monitoring Stack
-- Grafana dashboards for each service
-- Prometheus metrics collection
-- Log aggregation with ELK stack
-- Health check endpoints
+## 📚 Additional Documentation
 
-### Messaging Infrastructure
-- Kafka cluster with 14 topics
-- Event-driven architecture support
-- Smart Agent coordination
-- Real-time updates
+- [Startup Issues Resolution](docs/microservice-startup-fixes-summary.md)
+- [Social Login Setup](docs/social-login-setup.md)
+- [Environment Configuration](environments/dev/README.md)
+- [Working Log](../docs/workinglog.md)
 
-## 📦 Build and Deployment
+## 🤝 Support
 
-### Build Scripts
-- **build-all.sh**: Build all services in parallel
-- **build-service.sh**: Build individual service
-- **test-all.sh**: Run all tests
-- **package.sh**: Create deployment packages
-
-### Deployment Scripts
-- **deploy-dev.sh**: Deploy development environment
-- **deploy-test.sh**: Deploy test environment
-- **deploy-prod.sh**: Deploy production environment
-- **rollback.sh**: Rollback to previous version
-
-### Utility Scripts
-- **health-check.sh**: Check all service health
-- **logs.sh**: Aggregate logs from all services
-- **backup.sh**: Backup databases and configurations
-- **cleanup.sh**: Clean up old deployments
-
-## 🔐 Security
-
-### Authentication & Authorization
-- Keycloak with OAuth2/OIDC
-- JWT token validation
-- Role-based access control
-- Social login integration
-
-### Network Security
-- HTTPS/TLS encryption
-- Internal service communication
-- Firewall configuration
-- API rate limiting
-
-### Data Security
-- Database encryption
-- Secret management
-- SSL certificate management
-- Audit logging
-
-## 📊 Monitoring & Observability
-
-### Application Metrics
-- Service health checks
-- Performance metrics
-- Business KPIs
-- Error tracking
-
-### Infrastructure Metrics
-- Resource utilization
-- Database performance
-- Network latency
-- Storage usage
-
-### Dashboards
-- Executive dashboard (governance, cost savings)
-- Operations dashboard (service health)
-- Development dashboard (build metrics)
-- Business dashboard (usage analytics)
-
-## 🔄 CI/CD Integration
-
-### GitHub Actions
-- Automated testing on pull requests
-- Build and deployment pipelines
-- Security scanning
-- Performance regression detection
-
-### Deployment Strategies
-- Blue-green deployment
-- Rolling updates
-- Canary deployments
-- Rollback capabilities
-
-## 📚 Documentation
-
-### Configuration Guides
-- **[Docker Microservices](docs/docker-microservices.md)** - Standardized Docker configuration for all 10 microservices
-- **[Infrastructure Setup Guide](docs/infrastructure-setup.md)** - Complete infrastructure deployment and configuration
-- **[Port Configuration Guide](docs/port-configuration.md)** - Complete port allocation and networking setup
-- **[Development Environment Setup](environments/dev/README.md)** - Comprehensive development guide
-- **[Production Deployment Guide](environments/prod/README.md)** - High-availability production setup
-- **[Social Login Configuration](../docs/social-login-setup.md)** - Google/Facebook OAuth2 setup
-
-### Architecture Documentation
-- **[Platform Architecture](platform/README.md)** - Infrastructure components overview
-- **[Security Architecture](../docs/security-architecture.md)** - Authentication and authorization
-- **[Monitoring Setup](platform/monitoring/README.md)** - Prometheus and Grafana
-- **[Database Schema](platform/database/README.md)** - Database design and initialization
-
-### Deployment Guides
-- **[Deployment Structure](docs/deployment-structure.md)** - Complete deployment organization
-- **[Port Fixes Summary](docs/port-fixes-summary.md)** - Port configuration resolution
-- **[Aggregation Workflow Architecture](docs/aggregation-workflow-architecture.md)** - Cross-service integration patterns
-
-## 🔗 Related Projects
-
-- **Microservices**: Individual service repositories
-- **UI**: React frontend application
-- **Documentation**: Technical design documents
-- **Scripts**: Legacy deployment scripts (to be migrated)
-
-## 📝 License
-
-This deployment infrastructure is part of the DALab project and follows the same licensing terms.
+For issues and questions:
+1. Check the troubleshooting section above
+2. Review logs in `deployment/logs/`
+3. Run diagnostic scripts for detailed analysis
+4. Consult the working log for recent changes
 
 ---
 
-**Version**: 1.0.0  
-**Last Updated**: 2025-01-03  
-**Maintainer**: DALab Development Team 
+**Note**: The master scripts (`dalab-master.sh` and `dalab-master.bat`) are the recommended approach for all deployment operations. Legacy scripts are maintained for compatibility but should be migrated to the new unified approach. 

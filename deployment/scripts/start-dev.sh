@@ -25,14 +25,14 @@ DEV_SCRIPT="${PROJECT_ROOT}/deployment/environments/dev/start-dev.sh"
 if [ ! -f "$DEV_SCRIPT" ]; then
     echo -e "${RED}❌ Environment-specific script not found: $DEV_SCRIPT${NC}"
     echo "Please ensure the deployment/environments/dev/start-dev.sh script exists"
-    exit 1
-fi
-
+        exit 1
+    fi
+    
 # Make sure the script is executable
 chmod +x "$DEV_SCRIPT"
 
 # Delegate to the environment-specific script
 echo -e "${GREEN}➡️  Executing: $DEV_SCRIPT $@${NC}"
-echo ""
-
+    echo ""
+    
 exec "$DEV_SCRIPT" "$@" 

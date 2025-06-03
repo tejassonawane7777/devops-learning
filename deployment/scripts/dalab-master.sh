@@ -1,0 +1,977 @@
+#!/bin/bash
+
+# ===========================================
+# DALab Master Script - Unified Build & Start
+# ===========================================
+# 
+# This script consolidates all build and start operations for DALab platform
+# Supports multiple environments: dev, test, prod
+#
+# Usage:
+#   ./dalab-master.sh build [ENV] [OPTIONS]
+#   ./dalab-master.sh start [ENV] [OPTIONS]
+#   ./dalab-master.sh restart [ENV] [OPTIONS]
+#   ./dalab-master.sh stop [ENV]
+#   ./dalab-master.sh status [ENV]
+#   ./dalab-master.sh clean [ENV]
+#
+# Environment Options:
+#   dev   - Development environment (default)
+#   test  - Test environment
+#   prod  - Production environment
+#
+# Build Options:
+#   --skip-tests       Skip running tests
+#   --skip-docker      Skip Docker image building
+#   --parallel         Build services in parallel (default)
+#   --sequential       Build services sequentially
+#   --services=LIST    Build specific services only (comma-separated)
+#   --frontend-only    Build only frontend
+#   --backend-only     Build only backend services
+#
+# Start Options:
+#   --infrastructure-only  Start only infrastructure services
+#   --services-only        Start only microservices
+#   --detached            Run in detached mode (default)
+#   --logs                Show logs after startup
+#   --health-check        Wait for health checks before proceeding
+#
+
+set -e  # Exit on any error
+
+# ==================== CONFIGURATION ====================
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+YELLOW='\033[1;33m'
+BLUE='\033[0;34m'
+PURPLE='\033[0;35m'
+CYAN='\033[0;36m'
+NC='\033[0m' # No Color
+
+# Get script directory and project root
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+PROJECT_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
+
+# Default values
+ENVIRONMENT="dev"
+COMMAND=""
+SKIP_TESTS=false
+SKIP_DOCKER=false
+BUILD_PARALLEL=true
+SERVICES_FILTER=""
+FRONTEND_ONLY=false
+BACKEND_ONLY=false
+INFRASTRUCTURE_ONLY=false
+SERVICES_ONLY=false
+DETACHED=true
+SHOW_LOGS=false
+HEALTH_CHECK=false
+
+# Build configuration
+BUILD_TIMEOUT=600  # 10 minutes timeout per service
+PARALLEL_JOBS=4
+
+# Service definitions
+ALL_SERVICES=(
+    "da-protos"
+    "da-discovery" 
+    "da-catalog"
+    "da-policyengine"
+    "da-reporting"
+    "da-autolabel"
+    "da-autoarchival"
+    "da-autodelete"
+    "da-autocompliance"
+    "da-admin-service"
+)
+
+FRONTEND_SERVICES=(
+    "new-ui/frontend"
+)
+
+# Environment-specific configurations
+declare -A ENV_CONFIGS
+ENV_CONFIGS[dev]="deployment/environments/dev"
+ENV_CONFIGS[test]="deployment/environments/test"
+ENV_CONFIGS[prod]="deployment/environments/prod"
+
+# Infrastructure services startup order
+INFRASTRUCTURE_SERVICES=(
+    "postgresql"
+    "redis"
+    "zookeeper"
+    "kafka"
+    "kafka-init"
+    "kafka-ui"
+    "keycloak"
+)
+
+# Microservices startup order (with dependencies)
+MICROSERVICES=(
+    "da-discovery"
+    "da-catalog"
+    "da-policyengine" 
+    "da-reporting"
+    "da-autolabel"
+    "da-autoarchival"
+    "da-autodelete"
+    "da-autocompliance"
+    "da-admin-service"
+)
+
+# ==================== LOGGING FUNCTIONS ====================
+
+log() {
+    echo -e "${BLUE}[$(date +'%Y-%m-%d %H:%M:%S')]${NC} $1"
+}
+
+success() {
+    echo -e "${GREEN}[$(date +'%Y-%m-%d %H:%M:%S')] ✅ $1${NC}"
+}
+
+error() {
+    echo -e "${RED}[$(date +'%Y-%m-%d %H:%M:%S')] ❌ $1${NC}"
+}
+
+warning() {
+    echo -e "${YELLOW}[$(date +'%Y-%m-%d %H:%M:%S')] ⚠️  $1${NC}"
+}
+
+info() {
+    echo -e "${CYAN}[$(date +'%Y-%m-%d %H:%M:%S')] ℹ️  $1${NC}"
+}
+
+debug() {
+    echo -e "${PURPLE}[$(date +'%Y-%m-%d %H:%M:%S')] 🔍 $1${NC}"
+}
+
+# ==================== UTILITY FUNCTIONS ====================
+
+show_help() {
+    cat << EOF
+DALab Master Script - Unified Build & Start
+
+USAGE:
+    $0 COMMAND [ENVIRONMENT] [OPTIONS]
+
+COMMANDS:
+    build       Build services for specified environment
+    start       Start services for specified environment
+    restart     Restart services for specified environment
+    stop        Stop services for specified environment
+    status      Show status of services
+    clean       Clean build artifacts and containers
+    help        Show this help message
+
+ENVIRONMENTS:
+    dev         Development environment (default)
+    test        Test environment
+    prod        Production environment
+
+BUILD OPTIONS:
+    --skip-tests           Skip running tests during build
+    --skip-docker          Skip Docker image building
+    --parallel             Build services in parallel (default)
+    --sequential           Build services sequentially
+    --services=LIST        Build specific services only (comma-separated)
+    --frontend-only        Build only frontend services
+    --backend-only         Build only backend services
+
+START OPTIONS:
+    --infrastructure-only  Start only infrastructure services
+    --services-only        Start only microservices (requires infra running)
+    --detached            Run in detached mode (default)
+    --logs                Show logs after startup
+    --health-check        Wait for health checks before proceeding
+
+EXAMPLES:
+    $0 build dev --skip-tests
+    $0 start prod --infrastructure-only
+    $0 restart test --health-check --logs
+    $0 build dev --services=da-catalog,da-discovery
+    $0 start dev --frontend-only
+
+EOF
+}
+
+parse_arguments() {
+    COMMAND="$1"
+    shift
+
+    # Parse environment if provided as second argument
+    if [[ "$1" =~ ^(dev|test|prod)$ ]]; then
+        ENVIRONMENT="$1"
+        shift
+    fi
+
+    # Parse options
+    while [[ $# -gt 0 ]]; do
+        case $1 in
+            --skip-tests)
+                SKIP_TESTS=true
+                shift
+                ;;
+            --skip-docker)
+                SKIP_DOCKER=true
+                shift
+                ;;
+            --parallel)
+                BUILD_PARALLEL=true
+                shift
+                ;;
+            --sequential)
+                BUILD_PARALLEL=false
+                shift
+                ;;
+            --services=*)
+                SERVICES_FILTER="${1#*=}"
+                shift
+                ;;
+            --frontend-only)
+                FRONTEND_ONLY=true
+                shift
+                ;;
+            --backend-only)
+                BACKEND_ONLY=true
+                shift
+                ;;
+            --infrastructure-only)
+                INFRASTRUCTURE_ONLY=true
+                shift
+                ;;
+            --services-only)
+                SERVICES_ONLY=true
+                shift
+                ;;
+            --detached)
+                DETACHED=true
+                shift
+                ;;
+            --logs)
+                SHOW_LOGS=true
+                shift
+                ;;
+            --health-check)
+                HEALTH_CHECK=true
+                shift
+                ;;
+            --help|-h)
+                show_help
+                exit 0
+                ;;
+            *)
+                error "Unknown option: $1"
+                show_help
+                exit 1
+                ;;
+        esac
+    done
+}
+
+validate_environment() {
+    local env="$1"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    if [[ ! -d "$env_dir" ]]; then
+        error "Environment '$env' not found at $env_dir"
+        exit 1
+    fi
+    
+    if [[ ! -f "$env_dir/docker-compose.yml" ]]; then
+        error "docker-compose.yml not found for environment '$env'"
+        exit 1
+    fi
+    
+    success "Environment '$env' validated"
+}
+
+check_prerequisites() {
+    local missing_tools=()
+    
+    # Check Docker
+    if ! command -v docker &> /dev/null; then
+        missing_tools+=("docker")
+    fi
+    
+    # Check Docker Compose
+    if ! command -v docker-compose &> /dev/null; then
+        missing_tools+=("docker-compose")
+    fi
+    
+    # Check Java (for backend builds)
+    if [[ "$FRONTEND_ONLY" != true ]] && ! command -v java &> /dev/null; then
+        missing_tools+=("java")
+    fi
+    
+    # Check Node.js (for frontend builds)
+    if [[ "$BACKEND_ONLY" != true ]] && ! command -v node &> /dev/null; then
+        missing_tools+=("node")
+    fi
+    
+    # Check Gradle (for backend builds)
+    if [[ "$FRONTEND_ONLY" != true ]] && ! command -v gradle &> /dev/null; then
+        # Check for Gradle wrapper
+        if [[ ! -f "$PROJECT_ROOT/gradlew" ]]; then
+            missing_tools+=("gradle")
+        fi
+    fi
+    
+    if [[ ${#missing_tools[@]} -gt 0 ]]; then
+        error "Missing required tools: ${missing_tools[*]}"
+        exit 1
+    fi
+    
+    # Check if Docker is running
+    if ! docker info &> /dev/null; then
+        error "Docker is not running. Please start Docker and try again."
+        exit 1
+    fi
+    
+    success "Prerequisites validated"
+}
+
+get_build_services() {
+    local services=()
+    
+    if [[ -n "$SERVICES_FILTER" ]]; then
+        IFS=',' read -ra services <<< "$SERVICES_FILTER"
+    elif [[ "$FRONTEND_ONLY" == true ]]; then
+        services=("${FRONTEND_SERVICES[@]}")
+    elif [[ "$BACKEND_ONLY" == true ]]; then
+        services=("${ALL_SERVICES[@]}")
+    else
+        services=("${ALL_SERVICES[@]}" "${FRONTEND_SERVICES[@]}")
+    fi
+    
+    printf '%s\n' "${services[@]}"
+}
+
+# ==================== BUILD FUNCTIONS ====================
+
+build_service() {
+    local service="$1"
+    local build_log_dir="$2"
+    local log_file="${build_log_dir}/${service//\//-}-build.log"
+    local start_time=$(date +%s)
+    
+    mkdir -p "$build_log_dir"
+    
+    log "Building ${service}..."
+    
+    if [[ ! -d "${PROJECT_ROOT}/${service}" ]]; then
+        error "Service directory not found: ${PROJECT_ROOT}/${service}"
+        return 1
+    fi
+    
+    cd "${PROJECT_ROOT}/${service}"
+    
+    # Determine build command based on service type
+    local build_cmd=""
+    local test_cmd=""
+    
+    if [[ -f "package.json" ]]; then
+        # Frontend service
+        build_cmd="npm install && npm run build"
+        test_cmd="npm test -- --watchAll=false"
+    elif [[ -f "build.gradle.kts" ]] || [[ -f "build.gradle" ]]; then
+        # Backend service
+        local gradle_cmd="./gradlew"
+        if [[ ! -f "./gradlew" ]]; then
+            gradle_cmd="gradle"
+        fi
+        
+        if [[ "$SKIP_TESTS" == true ]]; then
+            build_cmd="$gradle_cmd clean build -x test"
+        else
+            build_cmd="$gradle_cmd clean build"
+            test_cmd="$gradle_cmd test"
+        fi
+    else
+        error "Unknown service type for ${service}"
+        return 1
+    fi
+    
+    # Execute build
+    if timeout ${BUILD_TIMEOUT} bash -c "$build_cmd" > "${log_file}" 2>&1; then
+        local end_time=$(date +%s)
+        local duration=$((end_time - start_time))
+        success "${service} built successfully in ${duration}s"
+        
+        # Run tests if not skipped and separate test command exists
+        if [[ "$SKIP_TESTS" == false ]] && [[ -n "$test_cmd" ]] && [[ ! "$build_cmd" =~ "test" ]]; then
+            if timeout ${BUILD_TIMEOUT} bash -c "$test_cmd" >> "${log_file}" 2>&1; then
+                success "${service} tests passed"
+            else
+                warning "${service} tests failed (build succeeded)"
+            fi
+        fi
+        
+        return 0
+    else
+        local end_time=$(date +%s)
+        local duration=$((end_time - start_time))
+        error "${service} build failed after ${duration}s. Check ${log_file}"
+        return 1
+    fi
+}
+
+build_services_parallel() {
+    local services=("$@")
+    local build_log_dir="${PROJECT_ROOT}/deployment/logs/build/$(date +%Y%m%d_%H%M%S)"
+    local pids=()
+    local failed_builds=()
+    
+    mkdir -p "$build_log_dir"
+    
+    log "Building ${#services[@]} services in parallel (max ${PARALLEL_JOBS} concurrent)"
+    
+    local active_jobs=0
+    local service_index=0
+    
+    while [[ $service_index -lt ${#services[@]} ]]; do
+        while [[ $active_jobs -lt $PARALLEL_JOBS ]] && [[ $service_index -lt ${#services[@]} ]]; do
+            local service="${services[$service_index]}"
+            build_service "$service" "$build_log_dir" &
+            local pid=$!
+            pids+=("$pid:$service")
+            ((active_jobs++))
+            ((service_index++))
+        done
+        
+        # Wait for at least one job to complete
+        local completed_pid
+        wait -n
+        local exit_code=$?
+        
+        # Find which job completed
+        for i in "${!pids[@]}"; do
+            local pid_service="${pids[$i]}"
+            local pid="${pid_service%%:*}"
+            local service="${pid_service##*:}"
+            
+            if ! kill -0 "$pid" 2>/dev/null; then
+                if [[ $exit_code -ne 0 ]]; then
+                    failed_builds+=("$service")
+                fi
+                unset pids[$i]
+                ((active_jobs--))
+                break
+            fi
+        done
+        
+        # Rebuild pids array to remove gaps
+        pids=("${pids[@]}")
+    done
+    
+    # Wait for all remaining jobs
+    for pid_service in "${pids[@]}"; do
+        local pid="${pid_service%%:*}"
+        local service="${pid_service##*:}"
+        
+        if ! wait "$pid"; then
+            failed_builds+=("$service")
+        fi
+    done
+    
+    if [[ ${#failed_builds[@]} -eq 0 ]]; then
+        success "All services built successfully"
+        return 0
+    else
+        error "Build failed for services: ${failed_builds[*]}"
+        return 1
+    fi
+}
+
+build_services_sequential() {
+    local services=("$@")
+    local build_log_dir="${PROJECT_ROOT}/deployment/logs/build/$(date +%Y%m%d_%H%M%S)"
+    local failed_builds=()
+    
+    mkdir -p "$build_log_dir"
+    
+    log "Building ${#services[@]} services sequentially"
+    
+    for service in "${services[@]}"; do
+        if ! build_service "$service" "$build_log_dir"; then
+            failed_builds+=("$service")
+        fi
+    done
+    
+    if [[ ${#failed_builds[@]} -eq 0 ]]; then
+        success "All services built successfully"
+        return 0
+    else
+        error "Build failed for services: ${failed_builds[*]}"
+        return 1
+    fi
+}
+
+build_docker_images() {
+    if [[ "$SKIP_DOCKER" == true ]]; then
+        info "Skipping Docker image building"
+        return 0
+    fi
+    
+    log "Building Docker images..."
+    
+    local build_log_dir="${PROJECT_ROOT}/deployment/logs/docker/$(date +%Y%m%d_%H%M%S)"
+    mkdir -p "$build_log_dir"
+    
+    local failed_builds=()
+    local services_to_build=()
+    
+    # Determine which services to build Docker images for
+    if [[ "$FRONTEND_ONLY" == true ]]; then
+        services_to_build=("${FRONTEND_SERVICES[@]}")
+    elif [[ "$BACKEND_ONLY" == true ]]; then
+        services_to_build=("${ALL_SERVICES[@]}")
+    else
+        services_to_build=("${ALL_SERVICES[@]}" "${FRONTEND_SERVICES[@]}")
+    fi
+    
+    # Filter by specific services if requested
+    if [[ -n "$SERVICES_FILTER" ]]; then
+        IFS=',' read -ra services_to_build <<< "$SERVICES_FILTER"
+    fi
+    
+    for service in "${services_to_build[@]}"; do
+        local dockerfile_path="${PROJECT_ROOT}/${service}/Dockerfile"
+        local docker_dir="${PROJECT_ROOT}/${service}/src/main/docker"
+        
+        # Check for Dockerfile in multiple locations
+        if [[ -f "$dockerfile_path" ]]; then
+            dockerfile_path="$dockerfile_path"
+        elif [[ -f "$docker_dir/Dockerfile" ]]; then
+            dockerfile_path="$docker_dir/Dockerfile"
+        else
+            warning "No Dockerfile found for ${service}, skipping Docker build"
+            continue
+        fi
+        
+        local service_name="${service//\//-}"
+        local image_tag="dalab/${service_name}:latest"
+        local log_file="${build_log_dir}/${service_name}-docker.log"
+        
+        log "Building Docker image for ${service}..."
+        
+        if docker build -f "$dockerfile_path" -t "$image_tag" "${PROJECT_ROOT}/${service}" > "$log_file" 2>&1; then
+            success "Docker image for ${service} built successfully"
+        else
+            error "Docker image build failed for ${service}. Check $log_file"
+            failed_builds+=("${service}")
+        fi
+    done
+    
+    if [[ ${#failed_builds[@]} -eq 0 ]]; then
+        success "All Docker images built successfully"
+        return 0
+    else
+        error "Docker image builds failed for: ${failed_builds[*]}"
+        return 1
+    fi
+}
+
+# ==================== START/STOP FUNCTIONS ====================
+
+start_infrastructure() {
+    local env="$1"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    log "Starting infrastructure services for environment: $env"
+    
+    cd "$env_dir"
+    
+    # Create network if it doesn't exist
+    docker network create dalab-network 2>/dev/null || true
+    
+    # Load environment variables
+    local env_file=""
+    if [[ -f ".env.${env}" ]]; then
+        env_file="--env-file .env.${env}"
+    elif [[ -f "env.${env}.example" ]]; then
+        warning "Using example env file. Copy env.${env}.example to .env.${env} for customization"
+        env_file="--env-file env.${env}.example"
+    fi
+    
+    # Start infrastructure services in order
+    for service in "${INFRASTRUCTURE_SERVICES[@]}"; do
+        log "Starting $service..."
+        if docker-compose $env_file up -d "$service"; then
+            success "$service started"
+        else
+            error "Failed to start $service"
+            return 1
+        fi
+        
+        # Add delays for dependencies
+        case "$service" in
+            "postgresql")
+                log "Waiting for PostgreSQL to be ready..."
+                sleep 10
+                ;;
+            "kafka")
+                log "Waiting for Kafka to be ready..."
+                sleep 15
+                ;;
+            "keycloak")
+                log "Waiting for Keycloak to be ready..."
+                sleep 20
+                ;;
+        esac
+    done
+    
+    if [[ "$HEALTH_CHECK" == true ]]; then
+        wait_for_infrastructure_health "$env"
+    fi
+    
+    success "Infrastructure services started successfully"
+}
+
+start_microservices() {
+    local env="$1"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    log "Starting microservices for environment: $env"
+    
+    cd "$env_dir"
+    
+    # Check if microservices compose file exists
+    local microservices_compose="docker-compose.microservices.yml"
+    if [[ ! -f "$microservices_compose" ]]; then
+        warning "Microservices compose file not found, using main compose file"
+        microservices_compose="docker-compose.yml"
+    fi
+    
+    # Load environment variables
+    local env_file=""
+    if [[ -f ".env.${env}" ]]; then
+        env_file="--env-file .env.${env}"
+    elif [[ -f "env.${env}.example" ]]; then
+        env_file="--env-file env.${env}.example"
+    fi
+    
+    # Start microservices
+    local docker_flags="-d"
+    if [[ "$DETACHED" == false ]]; then
+        docker_flags=""
+    fi
+    
+    if docker-compose -f "$microservices_compose" $env_file up $docker_flags; then
+        success "Microservices started successfully"
+        
+        if [[ "$HEALTH_CHECK" == true ]]; then
+            wait_for_microservices_health "$env"
+        fi
+        
+        return 0
+    else
+        error "Failed to start microservices"
+        return 1
+    fi
+}
+
+wait_for_infrastructure_health() {
+    local env="$1"
+    log "Performing infrastructure health checks..."
+    
+    # PostgreSQL health check
+    info "Checking PostgreSQL..."
+    local retries=30
+    while [[ $retries -gt 0 ]]; do
+        if docker exec $(docker ps -q -f name=postgresql) pg_isready -U dalab_user &>/dev/null; then
+            success "PostgreSQL is ready"
+            break
+        fi
+        ((retries--))
+        sleep 2
+    done
+    
+    # Kafka health check
+    info "Checking Kafka..."
+    retries=30
+    while [[ $retries -gt 0 ]]; do
+        if docker exec $(docker ps -q -f name=kafka) kafka-topics --bootstrap-server localhost:9092 --list &>/dev/null; then
+            success "Kafka is ready"
+            break
+        fi
+        ((retries--))
+        sleep 2
+    done
+    
+    # Keycloak health check
+    info "Checking Keycloak..."
+    retries=60
+    while [[ $retries -gt 0 ]]; do
+        if curl -sf "http://localhost:8180/health" &>/dev/null; then
+            success "Keycloak is ready"
+            break
+        fi
+        ((retries--))
+        sleep 3
+    done
+    
+    success "Infrastructure health checks completed"
+}
+
+wait_for_microservices_health() {
+    local env="$1"
+    log "Performing microservices health checks..."
+    
+    local services_ports=(
+        "da-discovery:8080"
+        "da-catalog:8081"
+        "da-policyengine:8082"
+        "da-reporting:8083"
+        "da-autolabel:8084"
+        "da-autoarchival:8085"
+        "da-autodelete:8086"
+        "da-autocompliance:8087"
+        "da-admin-service:8088"
+    )
+    
+    for service_port in "${services_ports[@]}"; do
+        local service="${service_port%:*}"
+        local port="${service_port#*:}"
+        
+        info "Checking $service on port $port..."
+        local retries=30
+        while [[ $retries -gt 0 ]]; do
+            if curl -sf "http://localhost:$port/actuator/health" &>/dev/null; then
+                success "$service is ready"
+                break
+            fi
+            ((retries--))
+            sleep 3
+        done
+        
+        if [[ $retries -eq 0 ]]; then
+            warning "$service health check timed out"
+        fi
+    done
+    
+    success "Microservices health checks completed"
+}
+
+stop_services() {
+    local env="$1"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    log "Stopping services for environment: $env"
+    
+    cd "$env_dir"
+    
+    # Stop microservices first
+    if [[ -f "docker-compose.microservices.yml" ]]; then
+        log "Stopping microservices..."
+        docker-compose -f docker-compose.microservices.yml down
+    fi
+    
+    # Stop infrastructure
+    log "Stopping infrastructure..."
+    docker-compose down
+    
+    success "Services stopped successfully"
+}
+
+show_status() {
+    local env="$1"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    log "Service status for environment: $env"
+    
+    cd "$env_dir"
+    
+    echo
+    info "Infrastructure Services:"
+    docker-compose ps
+    
+    echo
+    if [[ -f "docker-compose.microservices.yml" ]]; then
+        info "Microservices:"
+        docker-compose -f docker-compose.microservices.yml ps
+    fi
+    
+    echo
+    info "Service URLs:"
+    cat << EOF
+  Frontend UI:        http://localhost:3000
+  Discovery:          http://localhost:8080
+  Catalog:            http://localhost:8081
+  Policy Engine:      http://localhost:8082
+  Reporting:          http://localhost:8083
+  AutoLabel:          http://localhost:8084
+  AutoArchival:       http://localhost:8085
+  AutoDelete:         http://localhost:8086
+  AutoCompliance:     http://localhost:8087
+  Admin Service:      http://localhost:8088
+  
+  Kafka UI:           http://localhost:8090
+  Keycloak:           http://localhost:8180
+EOF
+}
+
+show_logs() {
+    local env="$1"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    cd "$env_dir"
+    
+    log "Showing logs for environment: $env"
+    
+    if [[ -f "docker-compose.microservices.yml" ]]; then
+        docker-compose -f docker-compose.microservices.yml logs -f
+    else
+        docker-compose logs -f
+    fi
+}
+
+clean_environment() {
+    local env="$1"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    log "Cleaning environment: $env"
+    
+    cd "$env_dir"
+    
+    # Stop and remove containers
+    if [[ -f "docker-compose.microservices.yml" ]]; then
+        docker-compose -f docker-compose.microservices.yml down -v --remove-orphans
+    fi
+    docker-compose down -v --remove-orphans
+    
+    # Clean build artifacts
+    log "Cleaning build artifacts..."
+    rm -rf "${PROJECT_ROOT}/deployment/logs"
+    
+    # Clean Gradle build directories
+    for service in "${ALL_SERVICES[@]}"; do
+        if [[ -d "${PROJECT_ROOT}/${service}/build" ]]; then
+            rm -rf "${PROJECT_ROOT}/${service}/build"
+        fi
+    done
+    
+    # Clean frontend build directories
+    for service in "${FRONTEND_SERVICES[@]}"; do
+        if [[ -d "${PROJECT_ROOT}/${service}/build" ]]; then
+            rm -rf "${PROJECT_ROOT}/${service}/build"
+        fi
+        if [[ -d "${PROJECT_ROOT}/${service}/dist" ]]; then
+            rm -rf "${PROJECT_ROOT}/${service}/dist"
+        fi
+    done
+    
+    success "Environment cleaned successfully"
+}
+
+# ==================== MAIN EXECUTION ====================
+
+main() {
+    # Parse command line arguments
+    if [[ $# -eq 0 ]]; then
+        show_help
+        exit 0
+    fi
+    
+    parse_arguments "$@"
+    
+    # Show configuration
+    info "DALab Master Script Configuration:"
+    info "  Command: $COMMAND"
+    info "  Environment: $ENVIRONMENT"
+    info "  Project Root: $PROJECT_ROOT"
+    
+    # Validate environment
+    validate_environment "$ENVIRONMENT"
+    
+    case "$COMMAND" in
+        "build")
+            check_prerequisites
+            
+            local services=($(get_build_services))
+            info "Building services: ${services[*]}"
+            
+            # Build services
+            if [[ "$BUILD_PARALLEL" == true ]]; then
+                build_services_parallel "${services[@]}"
+            else
+                build_services_sequential "${services[@]}"
+            fi
+            
+            # Build Docker images
+            build_docker_images
+            
+            success "Build completed successfully"
+            ;;
+            
+        "start")
+            check_prerequisites
+            
+            if [[ "$SERVICES_ONLY" == true ]]; then
+                start_microservices "$ENVIRONMENT"
+            elif [[ "$INFRASTRUCTURE_ONLY" == true ]]; then
+                start_infrastructure "$ENVIRONMENT"
+            else
+                start_infrastructure "$ENVIRONMENT"
+                start_microservices "$ENVIRONMENT"
+            fi
+            
+            if [[ "$SHOW_LOGS" == true ]]; then
+                show_logs "$ENVIRONMENT"
+            else
+                show_status "$ENVIRONMENT"
+            fi
+            ;;
+            
+        "restart")
+            check_prerequisites
+            stop_services "$ENVIRONMENT"
+            sleep 5
+            
+            if [[ "$SERVICES_ONLY" == true ]]; then
+                start_microservices "$ENVIRONMENT"
+            elif [[ "$INFRASTRUCTURE_ONLY" == true ]]; then
+                start_infrastructure "$ENVIRONMENT"
+            else
+                start_infrastructure "$ENVIRONMENT"
+                start_microservices "$ENVIRONMENT"
+            fi
+            
+            if [[ "$SHOW_LOGS" == true ]]; then
+                show_logs "$ENVIRONMENT"
+            else
+                show_status "$ENVIRONMENT"
+            fi
+            ;;
+            
+        "stop")
+            stop_services "$ENVIRONMENT"
+            ;;
+            
+        "status")
+            show_status "$ENVIRONMENT"
+            ;;
+            
+        "logs")
+            show_logs "$ENVIRONMENT"
+            ;;
+            
+        "clean")
+            clean_environment "$ENVIRONMENT"
+            ;;
+            
+        "help"|"--help"|"-h")
+            show_help
+            ;;
+            
+        *)
+            error "Unknown command: $COMMAND"
+            show_help
+            exit 1
+            ;;
+    esac
+}
+
+# Execute main function with all arguments
+main "$@" 

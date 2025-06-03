@@ -39,6 +39,7 @@ declare -A MICROSERVICES=(
     ["da-autodelete"]="8086"
     ["da-autocompliance"]="8087"
     ["da-admin-service"]="8088"
+    ["new-ui"]="3000"
 )
 
 # Service dependencies (services that must start before others)
@@ -71,10 +72,32 @@ warning() {
 # Check if port is available
 check_port() {
     local port=$1
-    if lsof -Pi :$port -sTCP:LISTEN -t >/dev/null ; then
-        return 1
+    # Use netstat instead of lsof for better cross-platform compatibility
+    if command -v lsof >/dev/null 2>&1; then
+        if lsof -Pi :$port -sTCP:LISTEN -t >/dev/null 2>&1; then
+            return 1
+        else
+            return 0
+        fi
+    elif command -v netstat >/dev/null 2>&1; then
+        if netstat -tuln 2>/dev/null | grep -q ":$port "; then
+            return 1
+        else
+            return 0
+        fi
+    elif command -v ss >/dev/null 2>&1; then
+        if ss -tuln 2>/dev/null | grep -q ":$port "; then
+            return 1
+        else
+            return 0
+        fi
     else
-        return 0
+        # Fallback: try to connect to port
+        if timeout 1 bash -c "echo >/dev/tcp/localhost/$port" 2>/dev/null; then
+            return 1
+        else
+            return 0
+        fi
     fi
 }
 
@@ -109,17 +132,68 @@ build_service() {
     cd "${PROJECT_ROOT}/${service_name}"
     
     if [ "$STARTUP_MODE" = "docker" ]; then
-        # Build JAR first, then Docker image
-        ./gradlew bootJar > "${LOG_DIR}/${service_name}-build.log" 2>&1
-        if [ -f "src/main/docker/Dockerfile" ]; then
-            docker build -f src/main/docker/Dockerfile -t "dalab/${service_name}:latest" . >> "${LOG_DIR}/${service_name}-build.log" 2>&1
+        # Use harmonized Docker build approach
+        log "Using harmonized Docker build for ${service_name}..."
+        
+        # Check if JAR exists (handle different naming conventions)
+        local jar_exists=false
+        if [ "$service_name" = "new-ui" ]; then
+            # new-ui uses different naming: dalab-ui-*.jar
+            if ls build/libs/dalab-ui-*.jar 1> /dev/null 2>&1; then
+                jar_exists=true
+            fi
         else
-            error "Dockerfile not found for ${service_name} at src/main/docker/Dockerfile"
+            # Other services use standard naming: service-name.jar
+            if [ -f "build/libs/${service_name}.jar" ]; then
+                jar_exists=true
+            fi
+        fi
+        
+        # Build JAR if it doesn't exist
+        if [ "$jar_exists" = false ]; then
+            log "Building JAR for ${service_name}..."
+            if [ "$service_name" = "new-ui" ]; then
+                # new-ui needs frontend build as well
+                ./gradlew build > "${LOG_DIR}/${service_name}-jar-build.log" 2>&1
+            else
+                ./gradlew bootJar > "${LOG_DIR}/${service_name}-jar-build.log" 2>&1
+            fi
+            
+            if [ $? -ne 0 ]; then
+                error "Failed to build JAR for ${service_name}"
+                return 1
+            fi
+        fi
+        
+        # Then build Docker image using the standardized Dockerfile
+        if [ -f "src/main/docker/Dockerfile" ]; then
+            log "Building Docker image for ${service_name} using src/main/docker/Dockerfile..."
+            docker build \
+                --file src/main/docker/Dockerfile \
+                --tag "dalab/${service_name}:latest" \
+                --tag "dalab/${service_name}:${VERSION:-latest}" \
+                . > "${LOG_DIR}/${service_name}-docker-build.log" 2>&1
+            
+            if [ $? -ne 0 ]; then
+                error "Failed to build Docker image for ${service_name}"
+                return 1
+            fi
+        else
+            error "Harmonized Dockerfile not found for ${service_name} at src/main/docker/Dockerfile"
             return 1
         fi
     else
-        # Build JAR only
-        ./gradlew bootJar > "${LOG_DIR}/${service_name}-build.log" 2>&1
+        # Build JAR only for non-docker modes
+        if [ "$service_name" = "new-ui" ]; then
+            ./gradlew build > "${LOG_DIR}/${service_name}-build.log" 2>&1
+        else
+            ./gradlew bootJar > "${LOG_DIR}/${service_name}-build.log" 2>&1
+        fi
+        
+        if [ $? -ne 0 ]; then
+            error "Failed to build ${service_name}"
+            return 1
+        fi
     fi
     
     success "${service_name} built successfully"
@@ -208,9 +282,14 @@ get_startup_order() {
     # Process services based on dependencies
     while [ ${#remaining_services[@]} -gt 0 ]; do
         local -a next_batch=()
+        local -a new_remaining=()
         
         for service in "${remaining_services[@]}"; do
-            local deps="${SERVICE_DEPS[$service]:-}"
+            local deps=""
+            # Safely get dependencies with proper array access check
+            if [[ -v SERVICE_DEPS["$service"] ]]; then
+                deps="${SERVICE_DEPS[$service]}"
+            fi
             local can_start=true
             
             # Check if all dependencies are already started
@@ -226,16 +305,25 @@ get_startup_order() {
             if [ "$can_start" = true ]; then
                 next_batch+=("$service")
                 ordered_services+=("$service")
+            else
+                new_remaining+=("$service")
             fi
         done
         
-        # Remove started services from remaining
-        for service in "${next_batch[@]}"; do
-            remaining_services=("${remaining_services[@]/$service}")
-        done
+        # Update remaining services array
+        remaining_services=("${new_remaining[@]}")
         
-        # Output current batch
-        echo "${next_batch[@]}"
+        # Output current batch (only if not empty)
+        if [ ${#next_batch[@]} -gt 0 ]; then
+            echo "${next_batch[@]}"
+        fi
+        
+        # Prevent infinite loop if no progress is made
+        if [ ${#next_batch[@]} -eq 0 ] && [ ${#remaining_services[@]} -gt 0 ]; then
+            warning "Circular dependency detected or unresolved dependencies for: ${remaining_services[*]}"
+            echo "${remaining_services[@]}"
+            break
+        fi
     done
 }
 

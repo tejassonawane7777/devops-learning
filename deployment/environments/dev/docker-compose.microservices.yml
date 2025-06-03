@@ -1,0 +1,59 @@
+version: '3.8'
+
+# DALab Microservices Docker Compose Configuration
+# This file contains the microservices definitions to be used with docker-compose
+
+services:
+
+  # Discovery Service
+  da-discovery:
+    image: dalab/da-discovery:latest
+    container_name: dalab-da-discovery
+    ports:
+      - "8080:8080"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - DB_HOST=postgresql
+      - DB_PORT=5432
+      - DB_USER=da_discovery_user
+      - DB_PASS=da_discovery_pass
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - postgresql
+      - kafka
+      - redis
+    networks:
+      - dalab-network
+    restart: unless-stopped
+
+  # Catalog Service  
+  da-catalog:
+    image: dalab/da-catalog:latest
+    container_name: dalab-da-catalog
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SERVER_PORT=8081
+      - DB_HOST=postgresql
+      - DB_PORT=5432
+      - DB_USER=da_catalog_user
+      - DB_PASS=da_catalog_pass
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - postgresql
+      - kafka
+      - redis
+    networks:
+      - dalab-network
+    restart: unless-stopped
+
+networks:
+  dalab-network:
+    driver: bridge

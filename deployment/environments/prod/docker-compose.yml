@@ -187,23 +187,33 @@ services:
       - "443:443"
     restart: unless-stopped
     depends_on:
-      - frontend
+      - new-ui
 
   # Frontend
-  frontend:
-    image: dalab/frontend:${VERSION:-latest}
-    container_name: dalab-frontend
+  new-ui:
+    image: dalab/new-ui:${VERSION:-latest}
+    container_name: dalab-new-ui
     environment:
       NODE_ENV: production
       REACT_APP_KEYCLOAK_URL: ${KEYCLOAK_URL:-http://localhost:8180}
       REACT_APP_API_BASE_URL: ${API_BASE_URL:-http://localhost}
+      SPRING_PROFILES_ACTIVE: prod
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-primary:5432/dalab_common
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-admin}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+      SPRING_REDIS_HOST: redis-master
+      SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
-      - "3000:80"
+      - "3000:3000"
     restart: unless-stopped
     depends_on:
       keycloak:
+        condition: service_healthy
+      postgres-primary:
         condition: service_healthy
 
   # Discovery Service
