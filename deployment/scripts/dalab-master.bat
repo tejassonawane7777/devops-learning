@@ -15,6 +15,7 @@ REM   dalab-master.bat restart [ENV] [OPTIONS]
 REM   dalab-master.bat stop [ENV]
 REM   dalab-master.bat status [ENV]
 REM   dalab-master.bat clean [ENV]
+REM   dalab-master.bat services
 REM
 REM Environment Options:
 REM   dev   - Development environment (default)
@@ -33,6 +34,7 @@ REM
 REM Start Options:
 REM   --infrastructure-only  Start only infrastructure services
 REM   --services-only        Start only microservices
+REM   --service=NAME         Start a specific service (e.g., keycloak, postgresql)
 REM   --detached            Run in detached mode (default)
 REM   --logs                Show logs after startup
 REM   --health-check        Wait for health checks before proceeding
@@ -55,6 +57,7 @@ set FRONTEND_ONLY=false
 set BACKEND_ONLY=false
 set INFRASTRUCTURE_ONLY=false
 set SERVICES_ONLY=false
+set SINGLE_SERVICE=
 set DETACHED=true
 set SHOW_LOGS=false
 set HEALTH_CHECK=false
@@ -64,11 +67,19 @@ set BUILD_TIMEOUT=600
 set PARALLEL_JOBS=4
 
 REM Service definitions
-set ALL_SERVICES=da-protos da-discovery da-catalog da-policyengine da-reporting da-autolabel da-autoarchival da-autodelete da-autocompliance da-admin-service new-ui
-set FRONTEND_SERVICES=
+set ALL_SERVICES=da-protos da-discovery da-catalog da-policyengine da-reporting da-autolabel da-autoarchival da-autodelete da-autocompliance da-admin-service
+set FRONTEND_SERVICES=new-ui/frontend
+
+REM Environment-specific configurations
+REM dev -> deployment/environments/dev
+REM test -> deployment/environments/test
+REM prod -> deployment/environments/prod
 
 REM Infrastructure services startup order
 set INFRASTRUCTURE_SERVICES=postgresql redis zookeeper kafka kafka-init kafka-ui keycloak
+
+REM Microservices startup order (with dependencies)
+set MICROSERVICES=da-discovery da-catalog da-policyengine da-reporting da-autolabel da-autoarchival da-autodelete da-autocompliance da-admin-service
 
 REM Jump to main execution
 goto :main
@@ -114,6 +125,7 @@ echo     restart     Restart services for specified environment
 echo     stop        Stop services for specified environment
 echo     status      Show status of services
 echo     clean       Clean build artifacts and containers
+echo     services    List available services
 echo     help        Show this help message
 echo.
 echo ENVIRONMENTS:
@@ -133,6 +145,7 @@ echo.
 echo START OPTIONS:
 echo     --infrastructure-only  Start only infrastructure services
 echo     --services-only        Start only microservices (requires infra running)
+echo     --service=NAME         Start a specific service (e.g., keycloak, postgresql)
 echo     --detached            Run in detached mode (default)
 echo     --logs                Show logs after startup
 echo     --health-check        Wait for health checks before proceeding
@@ -143,6 +156,9 @@ echo     %~nx0 start prod --infrastructure-only
 echo     %~nx0 restart test --health-check --logs
 echo     %~nx0 build dev --services=da-catalog,da-discovery
 echo     %~nx0 start dev --frontend-only
+echo     %~nx0 start dev --service=keycloak
+echo     %~nx0 start dev --service=postgresql --health-check
+echo     %~nx0 services
 echo.
 goto :eof
 
@@ -192,6 +208,15 @@ if !errorlevel!==0 (
     goto :parse_options
 )
 
+REM Handle --service=NAME parameter
+echo %~1 | findstr /r "^--service=" >nul
+if !errorlevel!==0 (
+    set SINGLE_SERVICE=%~1
+    set SINGLE_SERVICE=!SINGLE_SERVICE:--service=!
+    shift
+    goto :parse_options
+)
+
 call :error "Unknown option: %~1"
 call :show_help
 exit /b 1
@@ -214,6 +239,187 @@ if not exist "%env_dir%\docker-compose.yml" (
 )
 
 call :success "Environment '%env%' validated"
+goto :eof
+
+:list_services
+call :info "Available Services:"
+echo.
+call :info "Infrastructure Services:"
+for %%s in (%INFRASTRUCTURE_SERVICES%) do echo   %%s
+echo.
+call :info "Microservices:"
+for %%s in (%MICROSERVICES%) do echo   %%s
+echo.
+goto :eof
+
+:wait_for_service_health
+set service=%~1
+set port=%~2
+set max_attempts=30
+set attempt=0
+
+call :log "Waiting for %service% to be healthy on port %port%..."
+
+:health_check_loop
+set /a attempt+=1
+if %attempt% gtr %max_attempts% (
+    call :error "%service% failed to become healthy after %max_attempts% attempts"
+    exit /b 1
+)
+
+REM Check if port is responding
+powershell -Command "try { $response = Invoke-WebRequest -Uri 'http://localhost:%port%' -UseBasicParsing -TimeoutSec 2; exit 0 } catch { exit 1 }" >nul 2>&1
+if %errorlevel%==0 (
+    call :success "%service% is healthy on port %port%"
+    goto :eof
+)
+
+call :debug "Attempt %attempt%/%max_attempts%: %service% not ready yet..."
+timeout /t 2 /nobreak >nul
+goto :health_check_loop
+
+:start_single_service
+set env=%~1
+set service=%~2
+set env_dir=%PROJECT_ROOT%\deployment\environments\%env%
+
+call :log "Starting individual service: %service% (environment: %env%)"
+
+cd /d "%env_dir%"
+
+REM Create network if it doesn't exist
+if "%env%"=="test" (
+    docker network create dalab-test-network 2>nul
+) else (
+    docker network create dalab-network 2>nul
+)
+
+REM Load environment variables
+set env_file=
+if exist ".env.%env%" (
+    set env_file=--env-file .env.%env%
+) else if exist "env.%env%.example" (
+    call :warning "Using example env file. Copy env.%env%.example to .env.%env% for customization"
+    set env_file=--env-file env.%env%.example
+)
+
+REM Check if service exists in infrastructure services
+set found_in_infrastructure=false
+for %%s in (%INFRASTRUCTURE_SERVICES%) do (
+    if "%%s"=="%service%" set found_in_infrastructure=true
+)
+
+REM Check if service exists in microservices
+set found_in_microservices=false
+for %%s in (%MICROSERVICES%) do (
+    if "%%s"=="%service%" set found_in_microservices=true
+)
+
+REM Validate service exists
+if "%found_in_infrastructure%"=="false" if "%found_in_microservices%"=="false" (
+    call :error "Service '%service%' not found in infrastructure or microservices list"
+    call :info "Available infrastructure services: %INFRASTRUCTURE_SERVICES%"
+    call :info "Available microservices: %MICROSERVICES%"
+    exit /b 1
+)
+
+REM Start the service
+if "%found_in_infrastructure%"=="true" (
+    call :info "Starting infrastructure service: %service%"
+    docker compose -f docker-compose.yml %env_file% up -d "%service%"
+    if %errorlevel%==0 (
+        call :success "%service% started successfully"
+        
+        REM Add health check delays for critical services
+        if "%service%"=="postgresql" (
+            call :log "Waiting for PostgreSQL to be ready..."
+            timeout /t 10 /nobreak >nul
+            if "%HEALTH_CHECK%"=="true" call :wait_for_service_health "PostgreSQL" "5432"
+        )
+        if "%service%"=="kafka" (
+            call :log "Waiting for Kafka to be ready..."
+            timeout /t 15 /nobreak >nul
+            if "%HEALTH_CHECK%"=="true" call :wait_for_service_health "Kafka" "9092"
+        )
+        if "%service%"=="keycloak" (
+            call :log "Waiting for Keycloak to be ready..."
+            timeout /t 20 /nobreak >nul
+            if "%HEALTH_CHECK%"=="true" (
+                if "%env%"=="test" (
+                    call :wait_for_service_health "Keycloak" "8280"
+                ) else (
+                    call :wait_for_service_health "Keycloak" "8180"
+                )
+            )
+        )
+        if "%service%"=="kafka-ui" (
+            if "%HEALTH_CHECK%"=="true" call :wait_for_service_health "Kafka UI" "8090"
+        )
+        
+        REM Show service URL
+        call :show_service_url "%service%" "%env%"
+    ) else (
+        call :error "Failed to start %service%"
+        exit /b 1
+    )
+) else (
+    call :info "Starting microservice: %service%"
+    docker compose -f docker-compose.yml %env_file% up -d "%service%"
+    if %errorlevel%==0 (
+        call :success "%service% started successfully"
+        call :show_service_url "%service%" "%env%"
+    ) else (
+        call :error "Failed to start %service%"
+        exit /b 1
+    )
+)
+
+goto :eof
+
+:show_service_url
+set service=%~1
+set env=%~2
+
+call :info "Service URL for %service%:"
+if "%service%"=="keycloak" (
+    if "%env%"=="test" (
+        echo   Keycloak Admin: http://localhost:8280
+    ) else (
+        echo   Keycloak Admin: http://localhost:8180
+    )
+) else if "%service%"=="kafka-ui" (
+    echo   Kafka UI: http://localhost:8090
+) else if "%service%"=="postgresql" (
+    echo   PostgreSQL: localhost:5432
+) else if "%service%"=="redis" (
+    echo   Redis: localhost:6379
+) else if "%service%"=="kafka" (
+    echo   Kafka: localhost:9092
+) else (
+    REM Microservice URLs
+    if "%env%"=="test" (
+        if "%service%"=="da-discovery" echo   Discovery Service: http://localhost:8181
+        if "%service%"=="da-catalog" echo   Catalog Service: http://localhost:8182
+        if "%service%"=="da-policyengine" echo   Policy Engine: http://localhost:8183
+        if "%service%"=="da-reporting" echo   Reporting Service: http://localhost:8184
+        if "%service%"=="da-autolabel" echo   AutoLabel Service: http://localhost:8185
+        if "%service%"=="da-autoarchival" echo   AutoArchival Service: http://localhost:8186
+        if "%service%"=="da-autodelete" echo   AutoDelete Service: http://localhost:8187
+        if "%service%"=="da-autocompliance" echo   AutoCompliance Service: http://localhost:8188
+        if "%service%"=="da-admin-service" echo   Admin Service: http://localhost:8189
+    ) else (
+        if "%service%"=="da-discovery" echo   Discovery Service: http://localhost:8081
+        if "%service%"=="da-catalog" echo   Catalog Service: http://localhost:8082
+        if "%service%"=="da-policyengine" echo   Policy Engine: http://localhost:8083
+        if "%service%"=="da-reporting" echo   Reporting Service: http://localhost:8084
+        if "%service%"=="da-autolabel" echo   AutoLabel Service: http://localhost:8085
+        if "%service%"=="da-autoarchival" echo   AutoArchival Service: http://localhost:8086
+        if "%service%"=="da-autodelete" echo   AutoDelete Service: http://localhost:8087
+        if "%service%"=="da-autocompliance" echo   AutoCompliance Service: http://localhost:8088
+        if "%service%"=="da-admin-service" echo   Admin Service: http://localhost:8089
+    )
+)
+echo.
 goto :eof
 
 :check_prerequisites
@@ -663,19 +869,35 @@ if exist "docker-compose.microservices.yml" (
 
 echo.
 call :info "Service URLs:"
-echo   Frontend UI:        http://localhost:3000
-echo   Discovery:          http://localhost:8080
-echo   Catalog:            http://localhost:8081
-echo   Policy Engine:      http://localhost:8082
-echo   Reporting:          http://localhost:8083
-echo   AutoLabel:          http://localhost:8084
-echo   AutoArchival:       http://localhost:8085
-echo   AutoDelete:         http://localhost:8086
-echo   AutoCompliance:     http://localhost:8087
-echo   Admin Service:      http://localhost:8088
-echo.
-echo   Kafka UI:           http://localhost:8090
-echo   Keycloak:           http://localhost:8180
+if "%env%"=="test" (
+    echo   Frontend UI:        http://localhost:3100
+    echo   Discovery:          http://localhost:8181
+    echo   Catalog:            http://localhost:8182
+    echo   Policy Engine:      http://localhost:8183
+    echo   Reporting:          http://localhost:8184
+    echo   AutoLabel:          http://localhost:8185
+    echo   AutoArchival:       http://localhost:8186
+    echo   AutoDelete:         http://localhost:8187
+    echo   AutoCompliance:     http://localhost:8188
+    echo   Admin Service:      http://localhost:8189
+    echo.
+    echo   Kafka UI:           http://localhost:8190
+    echo   Keycloak:           http://localhost:8280
+) else (
+    echo   Frontend UI:        http://localhost:3000
+    echo   Discovery:          http://localhost:8081
+    echo   Catalog:            http://localhost:8082
+    echo   Policy Engine:      http://localhost:8083
+    echo   Reporting:          http://localhost:8084
+    echo   AutoLabel:          http://localhost:8085
+    echo   AutoArchival:       http://localhost:8086
+    echo   AutoDelete:         http://localhost:8087
+    echo   AutoCompliance:     http://localhost:8088
+    echo   Admin Service:      http://localhost:8089
+    echo.
+    echo   Kafka UI:           http://localhost:8090
+    echo   Keycloak:           http://localhost:8180
+)
 goto :eof
 
 :show_logs
@@ -763,7 +985,16 @@ if "%COMMAND%"=="build" (
     call :check_prerequisites
     if errorlevel 1 exit /b 1
     
-    if "%SERVICES_ONLY%"=="true" (
+    if not "%SINGLE_SERVICE%"=="" (
+        call :start_single_service "%ENVIRONMENT%" "%SINGLE_SERVICE%"
+        
+        if "%SHOW_LOGS%"=="true" (
+            REM Show logs for the single service
+            set env_dir=%PROJECT_ROOT%\deployment\environments\%ENVIRONMENT%
+            cd /d "!env_dir!"
+            docker compose logs -f "%SINGLE_SERVICE%" 2>nul || docker compose -f docker-compose.microservices.yml logs -f "%SINGLE_SERVICE%" 2>nul
+        )
+    ) else if "%SERVICES_ONLY%"=="true" (
         call :start_microservices "%ENVIRONMENT%"
     ) else if "%INFRASTRUCTURE_ONLY%"=="true" (
         call :start_infrastructure "%ENVIRONMENT%"
@@ -772,9 +1003,9 @@ if "%COMMAND%"=="build" (
         if not errorlevel 1 call :start_microservices "%ENVIRONMENT%"
     )
     
-    if "%SHOW_LOGS%"=="true" (
+    if "%SHOW_LOGS%"=="true" if "%SINGLE_SERVICE%"=="" (
         call :show_logs "%ENVIRONMENT%"
-    ) else (
+    ) else if "%SINGLE_SERVICE%"=="" (
         call :show_status "%ENVIRONMENT%"
     )
     
@@ -782,22 +1013,36 @@ if "%COMMAND%"=="build" (
     call :check_prerequisites
     if errorlevel 1 exit /b 1
     
-    call :stop_services "%ENVIRONMENT%"
-    timeout /t 5 /nobreak >nul
-    
-    if "%SERVICES_ONLY%"=="true" (
-        call :start_microservices "%ENVIRONMENT%"
-    ) else if "%INFRASTRUCTURE_ONLY%"=="true" (
-        call :start_infrastructure "%ENVIRONMENT%"
+    if not "%SINGLE_SERVICE%"=="" (
+        REM Stop single service
+        set env_dir=%PROJECT_ROOT%\deployment\environments\%ENVIRONMENT%
+        cd /d "!env_dir!"
+        docker compose stop "%SINGLE_SERVICE%" 2>nul || docker compose -f docker-compose.microservices.yml stop "%SINGLE_SERVICE%" 2>nul
+        timeout /t 2 /nobreak >nul
+        
+        call :start_single_service "%ENVIRONMENT%" "%SINGLE_SERVICE%"
+        
+        if "%SHOW_LOGS%"=="true" (
+            docker compose logs -f "%SINGLE_SERVICE%" 2>nul || docker compose -f docker-compose.microservices.yml logs -f "%SINGLE_SERVICE%" 2>nul
+        )
     ) else (
-        call :start_infrastructure "%ENVIRONMENT%"
-        if not errorlevel 1 call :start_microservices "%ENVIRONMENT%"
-    )
-    
-    if "%SHOW_LOGS%"=="true" (
-        call :show_logs "%ENVIRONMENT%"
-    ) else (
-        call :show_status "%ENVIRONMENT%"
+        call :stop_services "%ENVIRONMENT%"
+        timeout /t 5 /nobreak >nul
+        
+        if "%SERVICES_ONLY%"=="true" (
+            call :start_microservices "%ENVIRONMENT%"
+        ) else if "%INFRASTRUCTURE_ONLY%"=="true" (
+            call :start_infrastructure "%ENVIRONMENT%"
+        ) else (
+            call :start_infrastructure "%ENVIRONMENT%"
+            if not errorlevel 1 call :start_microservices "%ENVIRONMENT%"
+        )
+        
+        if "%SHOW_LOGS%"=="true" (
+            call :show_logs "%ENVIRONMENT%"
+        ) else (
+            call :show_status "%ENVIRONMENT%"
+        )
     )
     
 ) else if "%COMMAND%"=="stop" (
@@ -811,6 +1056,9 @@ if "%COMMAND%"=="build" (
     
 ) else if "%COMMAND%"=="clean" (
     call :clean_environment "%ENVIRONMENT%"
+    
+) else if "%COMMAND%"=="services" (
+    call :list_services
     
 ) else if "%COMMAND%"=="help" (
     call :show_help
