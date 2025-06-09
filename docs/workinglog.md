@@ -899,6 +899,48 @@ docker compose -f docker-compose.yml -f docker-compose.microservices.yml config 
 - **Network Strategy**: Complete isolation between environments
 - **Validation**: All Docker files syntax validated and port fixes confirmed
 
+### Individual Service Control Enhancement - COMPLETED ✅
+
+#### Enhanced DALab Master Script (2025-01-08)
+- **Action**: Added individual service control functionality to `dalab-master.sh`
+- **Inspiration**: Based on [Docker Spark cluster setup patterns](https://medium.com/@MarinAgli1/setting-up-a-spark-standalone-cluster-on-docker-in-layman-terms-8cbdc9fdd14b)
+- **New Features**:
+  - `--service=NAME` option for starting individual services
+  - `services` command to list all available services  
+  - Service-specific health checks and startup delays
+  - Automatic port detection per environment
+  - Individual service restart capability
+
+**New Command Examples**:
+```bash
+# Start Keycloak only
+./dalab-master.sh start dev --service=keycloak --health-check
+
+# Start PostgreSQL in test environment  
+./dalab-master.sh start test --service=postgresql --health-check
+
+# List all available services
+./dalab-master.sh services
+
+# Restart individual microservice with logs
+./dalab-master.sh restart dev --service=da-discovery --logs
+```
+
+**Service Coverage**:
+- **Infrastructure Services**: postgresql, redis, kafka, keycloak, kafka-ui, zookeeper, kafka-init
+- **Microservices**: da-discovery, da-catalog, da-policyengine, da-reporting, da-autolabel, da-autoarchival, da-autodelete, da-autocompliance, da-admin-service
+
+**Benefits Achieved**:
+- ✅ **Development Efficiency**: Start only needed services for faster development
+- ✅ **Resource Optimization**: Lower memory/CPU usage for individual service testing
+- ✅ **Debugging Support**: Isolated logs and quick service restarts
+- ✅ **Environment Awareness**: Automatic port selection (dev vs test)
+- ✅ **Health Monitoring**: Service-specific health checks with timeouts
+
+#### Files Updated
+- `deployment/scripts/dalab-master.sh` - enhanced with individual service control
+- `deployment/scripts/test-individual-service.md` - comprehensive usage documentation
+
 **Next Priority**: Ready for production deployment or additional feature development
 
 ## Historical Entries (Reverse Chronological Order)

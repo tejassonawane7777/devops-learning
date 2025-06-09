@@ -65,6 +65,7 @@ FRONTEND_ONLY=false
 BACKEND_ONLY=false
 INFRASTRUCTURE_ONLY=false
 SERVICES_ONLY=false
+SINGLE_SERVICE=""
 DETACHED=true
 SHOW_LOGS=false
 HEALTH_CHECK=false
@@ -182,6 +183,7 @@ BUILD OPTIONS:
 START OPTIONS:
     --infrastructure-only  Start only infrastructure services
     --services-only        Start only microservices (requires infra running)
+    --service=NAME         Start a specific service (e.g., keycloak, postgresql)
     --detached            Run in detached mode (default)
     --logs                Show logs after startup
     --health-check        Wait for health checks before proceeding
@@ -192,6 +194,8 @@ EXAMPLES:
     $0 restart test --health-check --logs
     $0 build dev --services=da-catalog,da-discovery
     $0 start dev --frontend-only
+    $0 start dev --service=keycloak
+    $0 start dev --service=postgresql --health-check
 
 EOF
 }
@@ -243,6 +247,10 @@ parse_arguments() {
                 ;;
             --services-only)
                 SERVICES_ONLY=true
+                shift
+                ;;
+            --service=*)
+                SINGLE_SERVICE="${1#*=}"
                 shift
                 ;;
             --detached)
@@ -634,6 +642,163 @@ start_infrastructure() {
     success "Infrastructure services started successfully"
 }
 
+start_single_service() {
+    local env="$1"
+    local service="$2"
+    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
+    
+    log "Starting individual service: $service (environment: $env)"
+    
+    cd "$env_dir"
+    
+    # Create network if it doesn't exist
+    if [[ "$env" == "test" ]]; then
+        docker network create dalab-test-network 2>/dev/null || true
+    else
+        docker network create dalab-network 2>/dev/null || true
+    fi
+    
+    # Load environment variables
+    local env_file=""
+    if [[ -f ".env.${env}" ]]; then
+        env_file="--env-file .env.${env}"
+    elif [[ -f "env.${env}.example" ]]; then
+        warning "Using example env file. Copy env.${env}.example to .env.${env} for customization"
+        env_file="--env-file env.${env}.example"
+    fi
+    
+    # Check if service exists in infrastructure services
+    local found_in_infrastructure=false
+    for infra_service in "${INFRASTRUCTURE_SERVICES[@]}"; do
+        if [[ "$infra_service" == "$service" ]]; then
+            found_in_infrastructure=true
+            break
+        fi
+    done
+    
+    # Check if service exists in microservices
+    local found_in_microservices=false
+    for micro_service in "${MICROSERVICES[@]}"; do
+        if [[ "$micro_service" == "$service" ]]; then
+            found_in_microservices=true
+            break
+        fi
+    done
+    
+    # Validate service exists
+    if [[ "$found_in_infrastructure" == false ]] && [[ "$found_in_microservices" == false ]]; then
+        error "Service '$service' not found in infrastructure or microservices list"
+        info "Available infrastructure services: ${INFRASTRUCTURE_SERVICES[*]}"
+        info "Available microservices: ${MICROSERVICES[*]}"
+        return 1
+    fi
+    
+    # Start the service
+    if [[ "$found_in_infrastructure" == true ]]; then
+        info "Starting infrastructure service: $service"
+        if docker compose -f docker-compose.yml $env_file up -d "$service"; then
+            success "$service started successfully"
+            
+            # Add service-specific startup delays and health checks
+            case "$service" in
+                "postgresql")
+                    log "Waiting for PostgreSQL to be ready..."
+                    sleep 10
+                    if [[ "$HEALTH_CHECK" == true ]]; then
+                        wait_for_postgresql_health
+                    fi
+                    ;;
+                "kafka")
+                    log "Waiting for Kafka to be ready..."
+                    sleep 15
+                    if [[ "$HEALTH_CHECK" == true ]]; then
+                        wait_for_kafka_health
+                    fi
+                    ;;
+                "keycloak")
+                    log "Waiting for Keycloak to be ready..."
+                    sleep 20
+                    if [[ "$HEALTH_CHECK" == true ]]; then
+                        wait_for_keycloak_health
+                    fi
+                    ;;
+                "redis")
+                    log "Waiting for Redis to be ready..."
+                    sleep 5
+                    if [[ "$HEALTH_CHECK" == true ]]; then
+                        wait_for_redis_health
+                    fi
+                    ;;
+            esac
+            
+        else
+            error "Failed to start $service"
+            return 1
+        fi
+    else
+        # Microservice - needs microservices compose file
+        local microservices_compose="docker-compose.microservices.yml"
+        if [[ ! -f "$microservices_compose" ]]; then
+            error "Microservices compose file not found: $microservices_compose"
+            return 1
+        fi
+        
+        info "Starting microservice: $service"
+        if docker compose -f docker-compose.yml -f "$microservices_compose" $env_file up -d "$service"; then
+            success "$service started successfully"
+            
+            if [[ "$HEALTH_CHECK" == true ]]; then
+                wait_for_service_health "$service"
+            fi
+        else
+            error "Failed to start $service"
+            return 1
+        fi
+    fi
+    
+    # Show service status and access URLs
+    info "Service Status:"
+    docker compose ps "$service" 2>/dev/null || docker compose -f docker-compose.microservices.yml ps "$service" 2>/dev/null
+    
+    # Show relevant URLs
+    case "$service" in
+        "keycloak")
+            local port="8180"
+            [[ "$env" == "test" ]] && port="8280"
+            info "Keycloak Admin Console: http://localhost:$port/admin"
+            info "Keycloak Realm: http://localhost:$port/realms/dalab"
+            ;;
+        "kafka-ui")
+            local port="8090"
+            [[ "$env" == "test" ]] && port="8190"
+            info "Kafka UI: http://localhost:$port"
+            ;;
+        "postgresql")
+            local port="5432"
+            [[ "$env" == "test" ]] && port="5532"
+            info "PostgreSQL: localhost:$port (user: dalab, password: dalab)"
+            ;;
+        "redis")
+            local port="6379"
+            [[ "$env" == "test" ]] && port="6479"
+            info "Redis: localhost:$port"
+            ;;
+        "da-"*)
+            local port_map=("da-discovery:8081" "da-catalog:8082" "da-policyengine:8083" "da-reporting:8084" "da-autolabel:8085" "da-autoarchival:8086" "da-autodelete:8087" "da-autocompliance:8088" "da-admin-service:8089")
+            for mapping in "${port_map[@]}"; do
+                local svc="${mapping%:*}"
+                local port="${mapping#*:}"
+                if [[ "$svc" == "$service" ]]; then
+                    [[ "$env" == "test" ]] && port=$((port + 100))
+                    info "$service API: http://localhost:$port"
+                    info "$service Health: http://localhost:$port/actuator/health"
+                    break
+                fi
+            done
+            ;;
+    esac
+}
+
 start_microservices() {
     local env="$1"
     local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$env]}"
@@ -682,21 +847,92 @@ start_microservices() {
     fi
 }
 
+wait_for_postgresql_health() {
+    info "Checking PostgreSQL health..."
+    local retries=30
+    while [[ $retries -gt 0 ]]; do
+        if docker exec $(docker ps -q -f name=postgresql) pg_isready -U dalab &>/dev/null; then
+            success "PostgreSQL is ready"
+            return 0
+        fi
+        ((retries--))
+        sleep 2
+    done
+    error "PostgreSQL health check timed out"
+    return 1
+}
+
+wait_for_keycloak_health() {
+    info "Checking Keycloak health..."
+    local retries=60
+    local container_name=$(docker ps -q -f name=keycloak)
+    while [[ $retries -gt 0 ]]; do
+        if docker exec "$container_name" curl -sf http://localhost:8080/health &>/dev/null; then
+            success "Keycloak is ready"
+            return 0
+        fi
+        ((retries--))
+        sleep 3
+    done
+    error "Keycloak health check timed out"
+    return 1
+}
+
+wait_for_kafka_health() {
+    info "Checking Kafka health..."
+    local retries=30
+    local container_name=$(docker ps -q -f name=kafka)
+    while [[ $retries -gt 0 ]]; do
+        if docker exec "$container_name" kafka-topics --bootstrap-server localhost:9092 --list &>/dev/null; then
+            success "Kafka is ready"
+            return 0
+        fi
+        ((retries--))
+        sleep 2
+    done
+    error "Kafka health check timed out"
+    return 1
+}
+
+wait_for_redis_health() {
+    info "Checking Redis health..."
+    local retries=15
+    local container_name=$(docker ps -q -f name=redis)
+    while [[ $retries -gt 0 ]]; do
+        if docker exec "$container_name" redis-cli ping | grep -q PONG; then
+            success "Redis is ready"
+            return 0
+        fi
+        ((retries--))
+        sleep 1
+    done
+    error "Redis health check timed out"
+    return 1
+}
+
+wait_for_service_health() {
+    local service="$1"
+    info "Checking $service health..."
+    local retries=30
+    local container_name=$(docker ps -q -f name="$service")
+    while [[ $retries -gt 0 ]]; do
+        if docker exec "$container_name" curl -sf http://localhost:8080/actuator/health &>/dev/null; then
+            success "$service is ready"
+            return 0
+        fi
+        ((retries--))
+        sleep 2
+    done
+    error "$service health check timed out"
+    return 1
+}
+
 wait_for_infrastructure_health() {
     local env="$1"
     log "Performing infrastructure health checks..."
     
     # PostgreSQL health check
-    info "Checking PostgreSQL..."
-    local retries=30
-    while [[ $retries -gt 0 ]]; do
-        if docker exec $(docker ps -q -f name=postgresql) pg_isready -U dalab_user &>/dev/null; then
-            success "PostgreSQL is ready"
-            break
-        fi
-        ((retries--))
-        sleep 2
-    done
+    wait_for_postgresql_health
     
     # Kafka health check
     info "Checking Kafka..."
@@ -918,7 +1154,17 @@ main() {
         "start")
             check_prerequisites
             
-            if [[ "$SERVICES_ONLY" == true ]]; then
+            if [[ -n "$SINGLE_SERVICE" ]]; then
+                start_single_service "$ENVIRONMENT" "$SINGLE_SERVICE"
+                
+                if [[ "$SHOW_LOGS" == true ]]; then
+                    # Show logs for the single service
+                    local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$ENVIRONMENT]}"
+                    cd "$env_dir"
+                    docker compose logs -f "$SINGLE_SERVICE" 2>/dev/null || \
+                    docker compose -f docker-compose.microservices.yml logs -f "$SINGLE_SERVICE" 2>/dev/null
+                fi
+            elif [[ "$SERVICES_ONLY" == true ]]; then
                 start_microservices "$ENVIRONMENT"
             elif [[ "$INFRASTRUCTURE_ONLY" == true ]]; then
                 start_infrastructure "$ENVIRONMENT"
@@ -927,31 +1173,48 @@ main() {
                 start_microservices "$ENVIRONMENT"
             fi
             
-            if [[ "$SHOW_LOGS" == true ]]; then
+            if [[ "$SHOW_LOGS" == true ]] && [[ -z "$SINGLE_SERVICE" ]]; then
                 show_logs "$ENVIRONMENT"
-            else
+            elif [[ -z "$SINGLE_SERVICE" ]]; then
                 show_status "$ENVIRONMENT"
             fi
             ;;
             
         "restart")
             check_prerequisites
-            stop_services "$ENVIRONMENT"
-            sleep 5
             
-            if [[ "$SERVICES_ONLY" == true ]]; then
-                start_microservices "$ENVIRONMENT"
-            elif [[ "$INFRASTRUCTURE_ONLY" == true ]]; then
-                start_infrastructure "$ENVIRONMENT"
+            if [[ -n "$SINGLE_SERVICE" ]]; then
+                # Stop single service
+                local env_dir="${PROJECT_ROOT}/${ENV_CONFIGS[$ENVIRONMENT]}"
+                cd "$env_dir"
+                docker compose stop "$SINGLE_SERVICE" 2>/dev/null || \
+                docker compose -f docker-compose.microservices.yml stop "$SINGLE_SERVICE" 2>/dev/null
+                sleep 2
+                
+                start_single_service "$ENVIRONMENT" "$SINGLE_SERVICE"
+                
+                if [[ "$SHOW_LOGS" == true ]]; then
+                    docker compose logs -f "$SINGLE_SERVICE" 2>/dev/null || \
+                    docker compose -f docker-compose.microservices.yml logs -f "$SINGLE_SERVICE" 2>/dev/null
+                fi
             else
-                start_infrastructure "$ENVIRONMENT"
-                start_microservices "$ENVIRONMENT"
-            fi
-            
-            if [[ "$SHOW_LOGS" == true ]]; then
-                show_logs "$ENVIRONMENT"
-            else
-                show_status "$ENVIRONMENT"
+                stop_services "$ENVIRONMENT"
+                sleep 5
+                
+                if [[ "$SERVICES_ONLY" == true ]]; then
+                    start_microservices "$ENVIRONMENT"
+                elif [[ "$INFRASTRUCTURE_ONLY" == true ]]; then
+                    start_infrastructure "$ENVIRONMENT"
+                else
+                    start_infrastructure "$ENVIRONMENT"
+                    start_microservices "$ENVIRONMENT"
+                fi
+                
+                if [[ "$SHOW_LOGS" == true ]]; then
+                    show_logs "$ENVIRONMENT"
+                else
+                    show_status "$ENVIRONMENT"
+                fi
             fi
             ;;
             
@@ -973,6 +1236,16 @@ main() {
             
         "help"|"--help"|"-h")
             show_help
+            ;;
+            
+        "services"|"list")
+            info "Available Services:"
+            echo
+            info "Infrastructure Services:"
+            printf "  %s\n" "${INFRASTRUCTURE_SERVICES[@]}"
+            echo
+            info "Microservices:"
+            printf "  %s\n" "${MICROSERVICES[@]}"
             ;;
             
         *)
