@@ -1,0 +1,195 @@
+version: '3.8'
+
+# DALab New-UI Production Environment
+# Production-ready Docker Compose setup for new-ui deployment
+
+services:
+  # PostgreSQL Database with production optimizations
+  postgresql:
+    image: postgres:15.1
+    container_name: dalab-postgresql-prod
+    volumes:
+      - postgresql-data:/var/lib/postgresql/data
+      - ../../../../docker/init-scripts:/docker-entrypoint-initdb.d
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER:-dalab}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+      - POSTGRES_DB=${POSTGRES_DB:-dalab}
+      - POSTGRES_MULTIPLE_DATABASES=dalab_common,da_discovery,da_catalog,da_policyengine,da_reporting,da_autolabel,da_autoarchival,da_autodelete,da_autocompliance,da_admin
+      # Production PostgreSQL optimization settings
+      - POSTGRES_INITDB_ARGS=--data-checksums
+      # Production performance tuning
+      - POSTGRES_MAX_CONNECTIONS=500
+      - POSTGRES_SHARED_BUFFERS=2GB
+      - POSTGRES_EFFECTIVE_CACHE_SIZE=6GB
+      - POSTGRES_MAINTENANCE_WORK_MEM=512MB
+      - POSTGRES_WORK_MEM=16MB
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-dalab} -d ${POSTGRES_DB:-dalab}"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    command: 
+      - "postgres"
+      - "-c"
+      - "max_connections=500"
+      - "-c"
+      - "shared_buffers=2GB"
+      - "-c"
+      - "effective_cache_size=6GB"
+      - "-c"
+      - "maintenance_work_mem=512MB"
+      - "-c"
+      - "work_mem=16MB"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "wal_buffers=16MB"
+      - "-c"
+      - "random_page_cost=1.1"
+      - "-c"
+      - "effective_io_concurrency=200"
+      - "-c"
+      - "log_min_duration_statement=2000"
+      - "-c"
+      - "log_checkpoints=on"
+      - "-c"
+      - "log_lock_waits=on"
+    restart: unless-stopped
+    networks:
+      - dalab-prod
+    deploy:
+      resources:
+        limits:
+          memory: 8G
+          cpus: '4'
+        reservations:
+          memory: 4G
+          cpus: '2'
+
+  # Keycloak Identity and Access Management (Production)
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0.1
+    container_name: dalab-keycloak-prod
+    command: 'start --import-realm --optimized'
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak-import:/opt/keycloak/data/import
+      - ./keycloak-health-check.sh:/opt/keycloak/health-check.sh
+      - ../../../../docker/keycloak/realm-config:/opt/keycloak/data/import-main
+    environment:
+      # Database configuration
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgresql:5432/${POSTGRES_DB:-dalab}
+      KC_DB_USERNAME: ${POSTGRES_USER:-dalab}
+      KC_DB_PASSWORD: ${POSTGRES_PASSWORD}
+      KC_DB_SCHEMA: keycloak
+      
+      # Admin configuration
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD}
+      
+      # Production features
+      KC_FEATURES: scripts,token-exchange,admin-fine-grained-authz
+      KC_HTTP_PORT: 8080
+      KC_HTTPS_PORT: 8443
+      KC_HEALTH_ENABLED: true
+      KC_METRICS_ENABLED: true
+      
+      # Security settings
+      KC_HOSTNAME: ${KC_HOSTNAME:-localhost}
+      KC_HOSTNAME_STRICT: true
+      KC_HOSTNAME_STRICT_HTTPS: true
+      KC_HTTP_ENABLED: false
+      KC_HTTPS_CERTIFICATE_FILE: /opt/keycloak/conf/server.crt.pem
+      KC_HTTPS_CERTIFICATE_KEY_FILE: /opt/keycloak/conf/server.key.pem
+      
+      # Logging
+      KC_LOG_LEVEL: ${KC_LOG_LEVEL:-INFO}
+      KC_LOG_CONSOLE_COLOR: false
+      
+      # Social Login Environment Variables
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET}
+      
+      # Performance tuning
+      KC_CACHE: ispn
+      KC_CACHE_STACK: kubernetes
+    ports:
+      - "${KEYCLOAK_HTTP_PORT:-8180}:8080"
+      - "${KEYCLOAK_HTTPS_PORT:-8443}:8443"
+    networks:
+      - dalab-prod
+    healthcheck:
+      test: 'bash /opt/keycloak/health-check.sh'
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 120s
+    depends_on:
+      - postgresql
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+          cpus: '2'
+        reservations:
+          memory: 1G
+          cpus: '1'
+
+  # Redis for caching and session management (Production)
+  redis:
+    image: redis:7.2-alpine
+    container_name: dalab-redis-prod
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: >
+      redis-server
+      --appendonly yes
+      --replica-read-only no
+      --maxmemory 1gb
+      --maxmemory-policy allkeys-lru
+      --tcp-keepalive 60
+      --timeout 300
+      --save 900 1
+      --save 300 10
+      --save 60 10000
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "--raw", "incr", "ping"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - dalab-prod
+    deploy:
+      resources:
+        limits:
+          memory: 1.5G
+          cpus: '1'
+        reservations:
+          memory: 1G
+          cpus: '0.5'
+networks:
+  dalab-prod:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16
+
+volumes:
+  keycloak_data:
+    driver: local
+  postgresql-data:
+    driver: local
+  redis-data:
+    driver: local
+  nginx_logs:
+    driver: local 

@@ -1,0 +1,184 @@
+version: '3.8'
+
+# DALab New-UI Test Environment
+# Lightweight Docker Compose setup for automated testing and CI/CD
+
+services:
+  # PostgreSQL Database for integration testing
+  postgresql:
+    image: postgres:15.1
+    container_name: dalab-postgresql-test
+    volumes:
+      - ../../../../docker/init-scripts:/docker-entrypoint-initdb.d
+    environment:
+      - POSTGRES_USER=dalab_test
+      - POSTGRES_PASSWORD=test123
+      - POSTGRES_DB=dalab_test
+      - POSTGRES_MULTIPLE_DATABASES=dalab_common,da_discovery,da_catalog,da_policyengine,da_reporting,da_autolabel,da_autoarchival,da_autodelete,da_autocompliance,da_admin
+      # Test optimizations for speed
+      - POSTGRES_INITDB_ARGS=--data-checksums
+      - POSTGRES_MAX_CONNECTIONS=50
+      - POSTGRES_SHARED_BUFFERS=128MB
+      - POSTGRES_EFFECTIVE_CACHE_SIZE=256MB
+    ports:
+      - "5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dalab_test -d dalab_test"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    command: 
+      - "postgres"
+      - "-c"
+      - "max_connections=50"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "effective_cache_size=256MB"
+      - "-c"
+      - "fsync=off"
+      - "-c"
+      - "synchronous_commit=off"
+      - "-c"
+      - "checkpoint_completion_target=0.9"
+      - "-c"
+      - "wal_buffers=16MB"
+      - "-c"
+      - "log_min_duration_statement=5000"
+    restart: "no"
+    networks:
+      - dalab-test
+
+  # Keycloak for authentication testing
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0.1
+    container_name: dalab-keycloak-test
+    command: 'start-dev --import-realm'
+    environment:
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin_test_123
+      KC_DB: dev-file
+      KC_FEATURES: scripts
+      KC_HTTP_PORT: 8082
+      KC_HTTPS_PORT: 8445
+      KC_HEALTH_ENABLED: true
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_LOG_LEVEL: WARN
+      # Test-specific configurations
+      KC_CACHE: local
+      # Test social login variables (mock values)
+      GOOGLE_CLIENT_ID: test-google-client-id
+      GOOGLE_CLIENT_SECRET: test-google-client-secret
+      FACEBOOK_APP_ID: test-facebook-app-id
+      FACEBOOK_APP_SECRET: test-facebook-app-secret
+    ports:
+      - "8082:8082"
+      - "8445:8445"
+    volumes:
+      - keycloak_test_data:/opt/keycloak/data
+      - ./keycloak-import:/opt/keycloak/data/import
+      - ./keycloak-health-check.sh:/opt/keycloak/health-check.sh
+      - ../../../../docker/keycloak/realm-config:/opt/keycloak/data/import-main
+    networks:
+      - dalab-test
+    healthcheck:
+      test: 'bash /opt/keycloak/health-check.sh'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      - postgresql
+    restart: "no"
+
+  # Redis for caching tests
+  redis:
+    image: redis:7.2-alpine
+    container_name: dalab-redis-test
+    ports:
+      - "6380:6379"
+    command: redis-server --appendonly no --save ""
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    restart: "no"
+    networks:
+      - dalab-test
+
+
+  # Test data seeder
+  test-data-seeder:
+    image: curlimages/curl:latest
+    container_name: dalab-test-data-seeder
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      postgresql:
+        condition: service_healthy
+    command: |
+      sh -c "
+        echo 'Waiting for services to be ready...'
+        sleep 30
+        echo 'Services are ready for testing'
+      "
+    restart: "no"
+    networks:
+      - dalab-test
+    profiles:
+      - seeder
+
+  # Frontend test container (for E2E testing)
+  frontend-test:
+    build:
+      context: ../../../frontend
+      dockerfile: Dockerfile.test
+    container_name: dalab-frontend-test
+    environment:
+      REACT_APP_ENV: test
+      REACT_APP_API_BASE_URL: http://localhost:8080/api
+      REACT_APP_KEYCLOAK_URL: http://localhost:8082
+      REACT_APP_KEYCLOAK_REALM: dalab
+      REACT_APP_KEYCLOAK_CLIENT_ID: dalab-ui
+      # Test-specific environment variables
+      REACT_APP_DEBUG: "true"
+      REACT_APP_MOCK_DATA: "true"
+      CI: "true"
+      GENERATE_SOURCEMAP: "false"
+    ports:
+      - "3001:3000"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - dalab-test
+    restart: "no"
+    profiles:
+      - frontend
+
+  # Mock API server for testing (optional)
+  mock-api:
+    image: mockserver/mockserver:latest
+    container_name: dalab-mock-api-test
+    environment:
+      MOCKSERVER_LOG_LEVEL: WARN
+      MOCKSERVER_INITIALIZATION_JSON_PATH: /config/mockserver-initialization.json
+    ports:
+      - "8090:1080"
+    volumes:
+      - ./mock-config:/config
+    restart: "no"
+    networks:
+      - dalab-test
+    profiles:
+      - mock
+
+networks:
+  dalab-test:
+    driver: bridge
+
+volumes:
+  keycloak_test_data:
+    driver: local 

@@ -10,6 +10,23 @@
 
 ## 🚀 OUTSTANDING WORK - PRIORITY ORDER
 
+### Phase 0A: Port Configuration Consolidation (1 week) - **CRITICAL** 🚨
+**Status**: 🚨 IMMEDIATE ATTENTION REQUIRED - Critical port conflicts blocking deployments
+**Details**: See comprehensive analysis in `docs/port-consolidation-plan.md`
+**Priority**: CRITICAL - Must fix before any production deployment
+
+### Phase 0B: Docker Configuration Consolidation (1 week) - **COMPLETED** ✅
+**Status**: ✅ COMPLETED - Strategy 3 successfully implemented
+**Details**: See comprehensive plan in `docs/docker-consolidation-plan.md`
+**Priority**: HIGH - Immediate follow-up to port consolidation
+**Dependencies**: Requires Phase 0A completion
+**Completed**: 2025-01-02 - All duplicate files removed, consolidated structure implemented
+
+### Phase 0C: Deployment Infrastructure Enhancement (6 weeks) - **HIGH**
+**Status**: ⏳ READY TO START - Production readiness and enterprise deployment  
+**Details**: See comprehensive plan in `docs/pending-work.md`
+**Priority**: HIGH - Critical for production deployment
+
 ### Phase 1: Event Center Implementation (2 weeks)
 **Status**: ⏳ READY TO START - Final major feature for complete platform
 

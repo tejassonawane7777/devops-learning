@@ -1,16 +1,23 @@
-# Data Automation Lab - Docker Configuration
+# Data Automation Lab - Keycloak Platform Configuration
 
-This directory contains Docker configurations for running the Data Automation Lab infrastructure components in different environments.
+This directory contains Keycloak platform configuration resources for the Data Automation Lab authentication system.
+
+## ⚠️ **IMPORTANT: Docker Consolidation Notice**
+
+**This directory no longer contains Docker Compose files.** All infrastructure has been consolidated following **Strategy 3: Centralized Environment Management**.
+
+**New Infrastructure Locations**:
+- **Development**: `deployment/environments/dev/docker-compose.yml`
+- **Test**: `deployment/environments/test/docker-compose.yml`  
+- **Production**: `deployment/environments/prod/docker-compose.yml`
 
 ## Directory Structure
 
 ```
-src/main/docker/
-├── docker-compose.dev.yml      # Development environment
-├── docker-compose.test.yml     # Test environment  
-├── docker-compose.prod.yml     # Production environment
+keycloak/
 ├── env.dev.example             # Development environment variables
 ├── env.prod.example            # Production environment variables
+├── env.social-login.example    # Social login configuration template
 ├── keycloak-health-check.sh    # Health check script for Keycloak
 ├── keycloak-import/            # Keycloak realm import files
 ├── postgres-init/              # PostgreSQL initialization scripts

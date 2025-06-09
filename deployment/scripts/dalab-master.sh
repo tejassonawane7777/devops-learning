@@ -583,8 +583,12 @@ start_infrastructure() {
     
     cd "$env_dir"
     
-    # Create network if it doesn't exist
-    docker network create dalab-network 2>/dev/null || true
+    # Create network if it doesn't exist (updated for new network names)
+    if [[ "$env" == "test" ]]; then
+        docker network create dalab-test-network 2>/dev/null || true
+    else
+        docker network create dalab-network 2>/dev/null || true
+    fi
     
     # Load environment variables
     local env_file=""
@@ -595,10 +599,11 @@ start_infrastructure() {
         env_file="--env-file env.${env}.example"
     fi
     
+    # Strategy 3: Use infrastructure-only docker-compose.yml file
     # Start infrastructure services in order
     for service in "${INFRASTRUCTURE_SERVICES[@]}"; do
         log "Starting $service..."
-        if docker-compose $env_file up -d "$service"; then
+        if docker compose -f docker-compose.yml $env_file up -d "$service"; then
             success "$service started"
         else
             error "Failed to start $service"
@@ -637,11 +642,12 @@ start_microservices() {
     
     cd "$env_dir"
     
-    # Check if microservices compose file exists
+    # Strategy 3: Use consolidated microservices compose file with build contexts
     local microservices_compose="docker-compose.microservices.yml"
     if [[ ! -f "$microservices_compose" ]]; then
-        warning "Microservices compose file not found, using main compose file"
-        microservices_compose="docker-compose.yml"
+        error "Microservices compose file not found: $microservices_compose"
+        error "Please ensure Docker consolidation has been completed"
+        return 1
     fi
     
     # Load environment variables
@@ -652,14 +658,18 @@ start_microservices() {
         env_file="--env-file env.${env}.example"
     fi
     
-    # Start microservices
+    # Start microservices using multiple compose files (Strategy 3)
     local docker_flags="-d"
     if [[ "$DETACHED" == false ]]; then
         docker_flags=""
     fi
     
-    if docker-compose -f "$microservices_compose" $env_file up $docker_flags; then
-        success "Microservices started successfully"
+    info "Using consolidated Docker structure with build contexts"
+    info "Infrastructure: docker-compose.yml | Microservices: docker-compose.microservices.yml"
+    
+    # Strategy 3: Use multiple compose files for complete environment
+    if docker compose -f docker-compose.yml -f "$microservices_compose" $env_file up $docker_flags; then
+        success "Microservices started successfully using consolidated structure"
         
         if [[ "$HEALTH_CHECK" == true ]]; then
             wait_for_microservices_health "$env"

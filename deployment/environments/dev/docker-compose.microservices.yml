@@ -1,159 +1,313 @@
 version: '3.8'
 
 # DALab Microservices Docker Compose Configuration
-# This file contains the microservices definitions to be used with docker-compose
+# Strategy 3: Centralized Environment Management with Build Context References
+# Uses individual service Docker files with standardized port allocation
 
 services:
 
-  # Discovery Service
+  # Frontend UI Service (React + Spring Boot)
+  new-ui:
+    build:
+      context: ../../../new-ui
+      dockerfile: src/main/docker/Dockerfile
+    container_name: dalab-new-ui
+    ports:
+      - "3000:3000"    # Aligned with port standardization plan
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/dalab_common
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - postgresql
+      - keycloak
+      - kafka
+      - redis
+    networks:
+      - dalab-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Discovery Service - Data Asset Discovery
   da-discovery:
-    image: da-discovery:0.0.1-SNAPSHOT
+    build:
+      context: ../../../da-discovery
+      dockerfile: src/main/docker/Dockerfile
     container_name: dalab-da-discovery
     ports:
-      - "8080:8080"
+      - "8081:8080"    # External:Internal (standardized ports)
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - DB_HOST=postgresql
-      - DB_PORT=5432
-      - DB_USER=dalab
-      - DB_PASS=dalab
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_discovery
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
       - postgresql
+      - keycloak
       - kafka
       - redis
     networks:
       - dalab-network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # Catalog Service  
+  # Catalog Service - Asset Metadata Management
   da-catalog:
-    image: da-catalog:0.0.1-SNAPSHOT
+    build:
+      context: ../../../da-catalog
+      dockerfile: src/main/docker/Dockerfile
     container_name: dalab-da-catalog
     ports:
-      - "8081:8081"
+      - "8082:8080"    # External:Internal (standardized ports)
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - SERVER_PORT=8081
-      - DB_HOST=postgresql
-      - DB_PORT=5432
-      - DB_USER=dalab
-      - DB_PASS=dalab
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_catalog
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
       - postgresql
+      - keycloak
       - kafka
       - redis
     networks:
       - dalab-network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # Policy Engine Service
+  # Policy Engine Service - Policy Evaluation & Enforcement
   da-policyengine:
-    image: da-policyengine:0.0.1-SNAPSHOT
+    build:
+      context: ../../../da-policyengine
+      dockerfile: src/main/docker/Dockerfile
     container_name: dalab-da-policyengine
     ports:
-      - "8082:8082"
+      - "8083:8080"    # External:Internal (standardized ports)
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - SERVER_PORT=8082
-      - DB_HOST=postgresql
-      - DB_PORT=5432
-      - DB_USER=dalab
-      - DB_PASS=dalab
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_policyengine
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
       - postgresql
+      - keycloak
       - kafka
       - redis
     networks:
       - dalab-network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # Reporting Service
+  # Reporting Service - Analytics & Dashboard Generation
   da-reporting:
-    image: da-reporting:0.0.1-SNAPSHOT
+    build:
+      context: ../../../da-reporting
+      dockerfile: src/main/docker/Dockerfile
     container_name: dalab-da-reporting
     ports:
-      - "8083:8083"
+      - "8084:8080"    # External:Internal (standardized ports)
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - SERVER_PORT=8083
-      - DB_HOST=postgresql
-      - DB_PORT=5432
-      - DB_USER=dalab
-      - DB_PASS=dalab
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_reporting
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
       - postgresql
+      - keycloak
       - kafka
       - redis
     networks:
       - dalab-network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # Admin Service
-  da-admin-service:
-    image: da-admin-service:0.0.1-SNAPSHOT
-    container_name: dalab-da-admin-service
+  # AutoLabel Service - AI-powered Data Classification
+  da-autolabel:
+    build:
+      context: ../../../da-autolabel
+      dockerfile: src/main/docker/Dockerfile
+    container_name: dalab-da-autolabel
     ports:
-      - "8088:8088"
+      - "8085:8080"    # External:Internal (standardized ports)
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - SERVER_PORT=8088
-      - DB_HOST=postgresql
-      - DB_PORT=5432
-      - DB_USER=dalab
-      - DB_PASS=dalab
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autolabel
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
       - postgresql
+      - keycloak
       - kafka
       - redis
     networks:
       - dalab-network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
-  # AutoCompliance Service
+  # AutoArchival Service - Automated Data Archiving
+  da-autoarchival:
+    build:
+      context: ../../../da-autoarchival
+      dockerfile: src/main/docker/Dockerfile
+    container_name: dalab-da-autoarchival
+    ports:
+      - "8086:8080"    # External:Internal (standardized ports)
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autoarchival
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - postgresql
+      - keycloak
+      - kafka
+      - redis
+    networks:
+      - dalab-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # AutoDelete Service - Automated Data Deletion
+  da-autodelete:
+    build:
+      context: ../../../da-autodelete
+      dockerfile: src/main/docker/Dockerfile
+    container_name: dalab-da-autodelete
+    ports:
+      - "8087:8080"    # External:Internal (standardized ports)
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autodelete
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - postgresql
+      - keycloak
+      - kafka
+      - redis
+    networks:
+      - dalab-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # AutoCompliance Service - Regulatory Compliance Monitoring
   da-autocompliance:
-    image: da-autocompliance:0.0.1-SNAPSHOT
+    build:
+      context: ../../../da-autocompliance
+      dockerfile: src/main/docker/Dockerfile
     container_name: dalab-da-autocompliance
     ports:
-      - "8087:8087"
+      - "8088:8080"    # External:Internal (standardized ports)
     environment:
       - SPRING_PROFILES_ACTIVE=dev
-      - SERVER_PORT=8087
-      - DB_HOST=postgresql
-      - DB_PORT=5432
-      - DB_USER=dalab
-      - DB_PASS=dalab
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autocompliance
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
       - REDIS_HOST=redis
       - REDIS_PORT=6379
     depends_on:
       - postgresql
+      - keycloak
       - kafka
       - redis
     networks:
       - dalab-network
     restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+
+  # Admin Service - Platform Administration
+  da-admin-service:
+    build:
+      context: ../../../da-admin-service
+      dockerfile: src/main/docker/Dockerfile
+    container_name: dalab-da-admin-service
+    ports:
+      - "8089:8080"    # External:Internal (standardized ports)
+    environment:
+      - SPRING_PROFILES_ACTIVE=dev
+      - SERVER_PORT=8080
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_admin
+      - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+    depends_on:
+      - postgresql
+      - keycloak
+      - kafka
+      - redis
+    networks:
+      - dalab-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
 
 networks:
   dalab-network:
-    driver: bridge
+    external: true
+
+# This file is designed to be used with docker-compose.yml for infrastructure
+# Usage: docker compose -f docker-compose.yml -f docker-compose.microservices.yml up -d

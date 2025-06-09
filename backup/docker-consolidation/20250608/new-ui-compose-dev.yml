@@ -1,0 +1,124 @@
+version: '3.8'
+
+# DALab New-UI Development Environment
+# Complete Docker Compose setup for new-ui development with all required infrastructure
+
+services:
+  # PostgreSQL Database with DALab schema initialization
+  postgresql:
+    image: postgres:15.1
+    container_name: dalab-postgresql-dev
+    volumes:
+      - postgresql-data:/var/lib/postgresql/data
+      - ../../../../docker/init-scripts:/docker-entrypoint-initdb.d
+    environment:
+      - POSTGRES_USER=dalab
+      - POSTGRES_PASSWORD=dalab
+      - POSTGRES_DB=dalab
+      - POSTGRES_MULTIPLE_DATABASES=dalab_common,da_discovery,da_catalog,da_policyengine,da_reporting,da_autolabel,da_autoarchival,da_autodelete,da_autocompliance,da_admin
+      # PostgreSQL optimization settings
+      - POSTGRES_INITDB_ARGS=--data-checksums
+      # Performance tuning
+      - POSTGRES_MAX_CONNECTIONS=200
+      - POSTGRES_SHARED_BUFFERS=256MB
+      - POSTGRES_EFFECTIVE_CACHE_SIZE=768MB
+      - POSTGRES_MAINTENANCE_WORK_MEM=64MB
+      - POSTGRES_WORK_MEM=4MB
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U dalab -d dalab"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    command: 
+      - "postgres"
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "shared_buffers=256MB"
+      - "-c"
+      - "effective_cache_size=768MB"
+      - "-c"
+      - "maintenance_work_mem=64MB"
+      - "-c"
+      - "work_mem=4MB"
+      - "-c"
+      - "log_min_duration_statement=1000"
+      - "-c"
+      - "log_connections=on"
+      - "-c"
+      - "log_disconnections=on"
+    restart: unless-stopped
+    networks:
+      - dalab-dev
+
+  # Keycloak Identity and Access Management (UI-specific port 8180)
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0.1
+    container_name: dalab-keycloak-dev
+    command: 'start-dev --import-realm'
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+      - ./keycloak-import:/opt/keycloak/data/import
+      - ./keycloak-health-check.sh:/opt/keycloak/health-check.sh
+      - ../../../../docker/keycloak/realm-config:/opt/keycloak/data/import-main
+    environment:
+      KC_DB: dev-file
+      KEYCLOAK_ADMIN: admin
+      KEYCLOAK_ADMIN_PASSWORD: admin123
+      KC_FEATURES: scripts
+      KC_HTTP_PORT: 8080
+      KC_HTTPS_PORT: 8443
+      KC_HEALTH_ENABLED: true
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_LOG_LEVEL: INFO
+      # Social Login Environment Variables
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-your-google-client-id}
+      GOOGLE_CLIENT_SECRET: ${GOOGLE_CLIENT_SECRET:-your-google-client-secret}
+      FACEBOOK_APP_ID: ${FACEBOOK_APP_ID:-your-facebook-app-id}
+      FACEBOOK_APP_SECRET: ${FACEBOOK_APP_SECRET:-your-facebook-app-secret}
+    ports:
+      - "8180:8080"
+      - "8443:8443"
+    networks:
+      - dalab-dev
+    healthcheck:
+      test: 'bash /opt/keycloak/health-check.sh'
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+    depends_on:
+      - postgresql
+    restart: unless-stopped
+
+  # Zookeeper for Kafka
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.5.3
+    container_name: dalab-zookeeper-dev
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+      ZOOKEEPER_SYNC_LIMIT: 2
+    ports:
+      - "2181:2181"
+    volumes:
+      - zookeeper-data:/var/lib/zookeeper/data
+      - zookeeper-logs:/var/lib/zookeeper/log
+    restart: unless-stopped
+    networks:
+      - dalab-dev
+
+networks:
+  dalab-dev:
+    driver: bridge
+
+volumes:
+  keycloak_data:
+    driver: local
+  postgresql-data:
+    driver: local
+  redis-data:
+    driver: local
