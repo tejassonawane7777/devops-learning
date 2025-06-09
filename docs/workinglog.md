@@ -3,6 +3,49 @@
 *Last Updated: 2025-01-27*  
 *STATUS: MVP Complete - Production Ready - Master Script Parity Achieved*
 
+## 🚀 LATEST UPDATES
+
+### ✅ CONTAINER MANAGEMENT ENHANCEMENT (January 27, 2025) - COMPLETED & TESTED
+**PROBLEM SOLVED**: dalab-master.sh script failed when containers already existed with "container name already in use" error
+
+**SOLUTION IMPLEMENTED**:
+- **New --recreate Option**: Forces recreation of containers even if they exist
+- **Graceful Container Handling**: 
+  - Automatically detects existing containers
+  - Starts stopped containers without recreation
+  - Only creates new containers when none exist
+  - Intelligent fallback for failed container starts
+- **Enhanced Error Recovery**: Multiple fallback mechanisms for container startup failures
+
+**TECHNICAL CHANGES**:
+- Added `handle_existing_container()` utility function with smart container state detection
+- Updated `start_infrastructure()`, `start_single_service()`, and `start_microservices()` functions
+- Enhanced help documentation with new usage examples
+- Added informative logging for container management actions
+- Fixed bash script syntax errors and improved error handling
+- **KAFKA KRAFT FIX**: Removed `zookeeper` and `kafka-init` from infrastructure services (modern Kafka uses KRaft mode)
+- **REDIS OPTIMIZATION**: Removed Redis from dev environment to reduce resource usage (available in test/prod only)
+- **KAFKA-UI OPTIMIZATION**: Removed Kafka-UI from dev/test environments to reduce resource usage (available in prod only)
+
+**TESTING RESULTS**: ✅ FULLY VERIFIED
+- ✅ Successfully handles existing stopped containers (auto-restart)
+- ✅ Successfully handles existing running containers (skip or recreate)
+- ✅ Successfully handles corrupted containers (force cleanup and recreate)
+- ✅ `--recreate` option works correctly for forced container recreation
+- ✅ Tested with PostgreSQL container in various states (stopped, running, corrupted)
+
+**USAGE EXAMPLES**:
+```bash
+./dalab-master.sh start dev                           # Graceful start (default)
+./dalab-master.sh start dev --recreate                # Force recreate all
+./dalab-master.sh start dev --infrastructure-only --recreate  # Recreate infra only
+./dalab-master.sh start dev --service=postgresql --recreate   # Recreate specific service
+```
+
+**BENEFITS**: ✅ No more manual container cleanup, ✅ Better developer experience, ✅ Intelligent container state management, ✅ Improved error handling and recovery
+
+---
+
 ## 🏆 HISTORIC ACHIEVEMENTS
 
 ### ✅ MASTER SCRIPT PARITY ACHIEVED (January 27, 2025)

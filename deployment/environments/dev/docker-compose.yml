@@ -144,41 +144,9 @@ services:
     networks:
       - dalab-network
 
-  # Optional Kafka UI for development and debugging (use profile: --profile kafka-ui)
-  kafka-ui:
-    image: provectuslabs/kafka-ui:latest
-    container_name: dalab-kafka-ui
-    depends_on:
-      - kafka
-    ports:
-      - "8090:8080"
-    environment:
-      KAFKA_CLUSTERS_0_NAME: dalab-local
-      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
-      # Note: Kafka UI works with KRaft mode without Zookeeper
-    restart: unless-stopped
-    networks:
-      - dalab-network
-    profiles:
-      - kafka-ui
-
-  # Redis for caching and session management
-  redis:
-    image: redis:7.2-alpine
-    container_name: dalab-redis
-    ports:
-      - "6379:6379"
-    command: redis-server --appendonly yes --replica-read-only no
-    volumes:
-      - redis-data:/data
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 3s
-      retries: 5
-    restart: unless-stopped
-    networks:
-      - dalab-network
+  # Kafka UI removed from dev environment to reduce resource usage
+  # Redis removed from dev environment to reduce resource usage
+  # For test/prod environments, Redis is available in their respective docker-compose files
 
   # Monitoring with Prometheus (optional)
   prometheus:
@@ -227,7 +195,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgresql:5432/dalab_common
       SPRING_DATASOURCE_USERNAME: dalab
       SPRING_DATASOURCE_PASSWORD: dalab
-      SPRING_REDIS_HOST: redis
+      # Redis disabled for dev environment to reduce resource usage
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/dalab
       # Frontend environment variables
@@ -251,7 +219,6 @@ services:
       - postgresql
       - keycloak
       - kafka
-      - redis
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:3000/actuator/health"]
       interval: 30s
@@ -265,8 +232,6 @@ volumes:
   postgresql-data:
     driver: local
   kafka-kraft:
-    driver: local
-  redis-data:
     driver: local
   prometheus-data:
     driver: local

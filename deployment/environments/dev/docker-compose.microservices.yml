@@ -19,13 +19,10 @@ services:
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/dalab_common
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -49,13 +46,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_discovery
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -79,13 +73,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_catalog
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -109,13 +100,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_policyengine
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -139,13 +127,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_reporting
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -169,13 +154,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autolabel
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -199,13 +181,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autoarchival
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -229,13 +208,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autodelete
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -245,7 +221,7 @@ services:
       timeout: 10s
       retries: 3
 
-  # AutoCompliance Service - Regulatory Compliance Monitoring
+  # AutoCompliance Service - Compliance Monitoring
   da-autocompliance:
     build:
       context: ../../../da-autocompliance
@@ -259,13 +235,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_autocompliance
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped
@@ -275,7 +248,7 @@ services:
       timeout: 10s
       retries: 3
 
-  # Admin Service - Platform Administration
+  # Admin Service - System Administration
   da-admin-service:
     build:
       context: ../../../da-admin-service
@@ -289,13 +262,10 @@ services:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://postgresql:5432/da_admin
       - KAFKA_BOOTSTRAP_SERVERS=kafka:29092
       - KEYCLOAK_AUTH_SERVER_URL=http://keycloak:8080
-      - REDIS_HOST=redis
-      - REDIS_PORT=6379
     depends_on:
       - postgresql
       - keycloak
       - kafka
-      - redis
     networks:
       - dalab-network
     restart: unless-stopped

@@ -54,7 +54,8 @@ diagnose-startup-issues.bat
 - **Multi-environment support**: dev, test, prod
 - **Flexible build options**: parallel/sequential, selective service building
 - **Infrastructure management**: start/stop infrastructure services independently
-- **Service management**: start/stop microservices independently  
+- **Service management**: start/stop individual services or microservices groups
+- **Container management**: graceful handling of existing containers with recreation options
 - **Health monitoring**: built-in health checks and status reporting
 - **Comprehensive logging**: detailed operation logs and diagnostics
 
@@ -70,9 +71,19 @@ diagnose-startup-issues.bat
 ### Start Options  
 - `--infrastructure-only` - Start only infrastructure services
 - `--services-only` - Start only microservices
+- `--service=NAME` - Start a specific service (e.g., keycloak, postgresql)
 - `--detached` - Run in detached mode (default)
 - `--logs` - Show logs after startup
-- `--health-check` - Wait for health checks
+- `--health-check` - Wait for health checks before proceeding
+- `--recreate` - **NEW**: Recreate containers even if they already exist
+
+### Enhanced Container Management
+The master scripts now include intelligent container management that:
+- **Automatically detects existing containers** (running or stopped)
+- **Starts stopped containers** without recreation (graceful restart)
+- **Recreates containers** when using `--recreate` option
+- **Handles corrupted containers** with automatic cleanup and recreation
+- **Provides fallback mechanisms** for failed container operations
 
 ## Environments
 
@@ -108,6 +119,42 @@ dalab-master.bat start dev --services-only
 dalab-master.bat status dev
 ```
 
+### Container Management Examples
+```bash
+# Graceful start (automatically handles existing containers)
+dalab-master.bat start dev
+
+# Force recreate all containers
+dalab-master.bat start dev --recreate
+
+# Start specific service (handles existing containers gracefully)
+dalab-master.bat start dev --service=postgresql
+
+# Recreate specific service
+dalab-master.bat start dev --service=keycloak --recreate
+
+# Recreate only infrastructure services
+dalab-master.bat start dev --infrastructure-only --recreate
+
+# List all available services
+dalab-master.bat services
+```
+
+### Individual Service Management
+```bash
+# Start PostgreSQL with health checks
+dalab-master.bat start dev --service=postgresql --health-check
+
+# Start Keycloak in test environment
+dalab-master.bat start test --service=keycloak --logs
+
+# Restart individual microservice with logs
+dalab-master.bat restart dev --service=da-discovery --logs
+
+# Start specific microservice
+dalab-master.bat start dev --service=da-catalog --health-check
+```
+
 ### Production Deployment
 ```bash
 # 1. Build with full tests for production
@@ -131,7 +178,27 @@ dalab-master.bat start dev --logs
 
 ## Troubleshooting
 
-If you encounter issues:
+### Common Container Issues
+If containers already exist and cause startup failures:
+
+1. **Use graceful start** (default behavior):
+   ```bash
+   dalab-master.bat start dev
+   ```
+   This automatically detects and starts existing containers.
+
+2. **Force recreation** if containers are corrupted:
+   ```bash
+   dalab-master.bat start dev --recreate
+   ```
+
+3. **Restart specific problematic service**:
+   ```bash
+   dalab-master.bat restart dev --service=postgresql --logs
+   ```
+
+### General Troubleshooting
+If you encounter other issues:
 
 1. **Check master script help**:
    ```bash
@@ -153,6 +220,31 @@ If you encounter issues:
    dalab-master.bat restart dev --logs
    ```
 
+5. **List available services**:
+   ```bash
+   dalab-master.bat services
+   ```
+
+## Available Services
+
+### Infrastructure Services
+- `postgresql` - PostgreSQL database
+- `redis` - Redis cache (available in test/prod, disabled in dev to reduce resource usage)
+- `kafka` - Apache Kafka message broker (KRaft mode - no Zookeeper needed)
+- `kafka-ui` - Kafka UI interface (available in prod only, disabled in dev/test to reduce resource usage)
+- `keycloak` - Authentication service
+
+### Microservices
+- `da-discovery` - Asset discovery service
+- `da-catalog` - Data catalog service
+- `da-policyengine` - Policy management service
+- `da-reporting` - Reporting and analytics service
+- `da-autolabel` - AI-powered labeling service
+- `da-autoarchival` - Automated archival service
+- `da-autodelete` - Automated deletion service
+- `da-autocompliance` - Compliance monitoring service
+- `da-admin-service` - Administration service
+
 ## Script Consolidation
 
 This directory has been consolidated from multiple legacy scripts. See `MIGRATION_GUIDE.md` for details on how to migrate from old scripts.
@@ -169,10 +261,20 @@ This directory has been consolidated from multiple legacy scripts. See `MIGRATIO
 ### Benefits of Consolidation
 - **Single interface** for all operations
 - **Consistent behavior** across environments
+- **Intelligent container management** with graceful handling
 - **Better error handling** and diagnostics
 - **Comprehensive options** and flexibility
 - **Reduced maintenance** burden
 - **Clear documentation** and help system
+
+## Recent Enhancements
+
+### Container Management Enhancement (January 27, 2025)
+- **New `--recreate` option**: Forces recreation of containers even if they exist
+- **Graceful container handling**: Automatically detects and manages existing containers
+- **Enhanced error recovery**: Multiple fallback mechanisms for container startup failures
+- **Intelligent state detection**: Distinguishes between running, stopped, and corrupted containers
+- **Individual service control**: Start, stop, and restart specific services
 
 ## Support
 

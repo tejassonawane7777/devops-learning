@@ -35,6 +35,7 @@
 #   --detached            Run in detached mode (default)
 #   --logs                Show logs after startup
 #   --health-check        Wait for health checks before proceeding
+#   --recreate            Recreate containers even if they already exist
 #
 
 set -e  # Exit on any error
@@ -69,6 +70,7 @@ SINGLE_SERVICE=""
 DETACHED=true
 SHOW_LOGS=false
 HEALTH_CHECK=false
+RECREATE_CONTAINERS=false
 
 # Build configuration
 BUILD_TIMEOUT=600  # 10 minutes timeout per service
@@ -98,16 +100,32 @@ ENV_CONFIGS[dev]="deployment/environments/dev"
 ENV_CONFIGS[test]="deployment/environments/test"
 ENV_CONFIGS[prod]="deployment/environments/prod"
 
-# Infrastructure services startup order
-INFRASTRUCTURE_SERVICES=(
+# Infrastructure services startup order (KRaft mode - no Zookeeper needed)
+# Note: Redis removed from dev environment, kafka-ui only in prod to reduce resource usage
+INFRASTRUCTURE_SERVICES_BASE=(
     "postgresql"
-    "redis"
-    "zookeeper"
     "kafka"
-    "kafka-init"
-    "kafka-ui"
     "keycloak"
 )
+
+# Environment-specific infrastructure services
+get_infrastructure_services() {
+    local env="$1"
+    local services=("${INFRASTRUCTURE_SERVICES_BASE[@]}")
+    
+    if [[ "$env" == "prod" ]]; then
+        # Production: all services including Redis and Kafka UI
+        services=("postgresql" "redis" "kafka" "kafka-ui" "keycloak")
+    elif [[ "$env" == "test" ]]; then
+        # Test: include Redis but not Kafka UI
+        services=("postgresql" "redis" "kafka" "keycloak")
+    else
+        # Dev: minimal services (no Redis, no Kafka UI)
+        services=("postgresql" "kafka" "keycloak")
+    fi
+    
+    printf '%s\n' "${services[@]}"
+}
 
 # Microservices startup order (with dependencies)
 MICROSERVICES=(
@@ -150,6 +168,49 @@ debug() {
 
 # ==================== UTILITY FUNCTIONS ====================
 
+handle_existing_container() {
+    local service="$1"
+    local compose_files="$2"
+    local env_file="$3"
+    
+    # Check if container exists (including stopped containers)
+    local container_id=$(docker ps -aq -f name="$service")
+    
+    if [[ -n "$container_id" ]]; then
+        local container_status=$(docker ps -f name="$service" --format "{{.Status}}" 2>/dev/null)
+        
+        if [[ "$RECREATE_CONTAINERS" == true ]]; then
+            info "Recreating existing container for $service..."
+            docker compose $compose_files $env_file stop "$service" 2>/dev/null || true
+            docker compose $compose_files $env_file rm -f "$service" 2>/dev/null || true
+            # Also remove by container ID if compose fails
+            docker rm -f "$container_id" 2>/dev/null || true
+            sleep 2
+            return 0  # Proceed with normal startup
+        elif [[ -n "$container_status" ]]; then
+            # Container exists and is running
+            success "$service is already running"
+            return 1  # Skip normal startup
+        else
+            # Container exists but is not running - try to start it
+            info "Starting existing container for $service..."
+            if docker compose $compose_files $env_file start "$service" 2>/dev/null; then
+                success "$service started successfully"
+                return 1  # Skip normal startup
+            else
+                warning "Failed to start existing container, will recreate..."
+                # Force remove the container
+                docker compose $compose_files $env_file rm -f "$service" 2>/dev/null || true
+                docker rm -f "$container_id" 2>/dev/null || true
+                sleep 2
+                return 0  # Proceed with normal startup
+            fi
+        fi
+    fi
+    
+    return 0  # No existing container, proceed with normal startup
+}
+
 show_help() {
     cat << EOF
 DALab Master Script - Unified Build & Start
@@ -187,6 +248,7 @@ START OPTIONS:
     --detached            Run in detached mode (default)
     --logs                Show logs after startup
     --health-check        Wait for health checks before proceeding
+    --recreate            Recreate containers even if they already exist
 
 EXAMPLES:
     $0 build dev --skip-tests
@@ -196,6 +258,8 @@ EXAMPLES:
     $0 start dev --frontend-only
     $0 start dev --service=keycloak
     $0 start dev --service=postgresql --health-check
+    $0 start dev --recreate                      # Recreate all containers
+    $0 start dev --infrastructure-only --recreate # Recreate only infrastructure
 
 EOF
 }
@@ -263,6 +327,10 @@ parse_arguments() {
                 ;;
             --health-check)
                 HEALTH_CHECK=true
+                shift
+                ;;
+            --recreate)
+                RECREATE_CONTAINERS=true
                 shift
                 ;;
             --help|-h)
@@ -608,14 +676,20 @@ start_infrastructure() {
     fi
     
     # Strategy 3: Use infrastructure-only docker-compose.yml file
-    # Start infrastructure services in order
-    for service in "${INFRASTRUCTURE_SERVICES[@]}"; do
+    # Start infrastructure services in order (environment-specific)
+    local infrastructure_services=($(get_infrastructure_services "$env"))
+    for service in "${infrastructure_services[@]}"; do
         log "Starting $service..."
-        if docker compose -f docker-compose.yml $env_file up -d "$service"; then
-            success "$service started"
-        else
-            error "Failed to start $service"
-            return 1
+        
+        # Handle existing containers gracefully
+        if handle_existing_container "$service" "-f docker-compose.yml" "$env_file"; then
+            # Proceed with normal startup
+            if docker compose -f docker-compose.yml $env_file up -d "$service"; then
+                success "$service started"
+            else
+                error "Failed to start $service"
+                return 1
+            fi
         fi
         
         # Add delays for dependencies
@@ -667,9 +741,10 @@ start_single_service() {
         env_file="--env-file env.${env}.example"
     fi
     
-    # Check if service exists in infrastructure services
+    # Check if service exists in infrastructure services (environment-specific)
     local found_in_infrastructure=false
-    for infra_service in "${INFRASTRUCTURE_SERVICES[@]}"; do
+    local infrastructure_services=($(get_infrastructure_services "$env"))
+    for infra_service in "${infrastructure_services[@]}"; do
         if [[ "$infra_service" == "$service" ]]; then
             found_in_infrastructure=true
             break
@@ -696,44 +771,48 @@ start_single_service() {
     # Start the service
     if [[ "$found_in_infrastructure" == true ]]; then
         info "Starting infrastructure service: $service"
-        if docker compose -f docker-compose.yml $env_file up -d "$service"; then
-            success "$service started successfully"
-            
-            # Add service-specific startup delays and health checks
-            case "$service" in
-                "postgresql")
-                    log "Waiting for PostgreSQL to be ready..."
-                    sleep 10
-                    if [[ "$HEALTH_CHECK" == true ]]; then
-                        wait_for_postgresql_health
-                    fi
-                    ;;
-                "kafka")
-                    log "Waiting for Kafka to be ready..."
-                    sleep 15
-                    if [[ "$HEALTH_CHECK" == true ]]; then
-                        wait_for_kafka_health
-                    fi
-                    ;;
-                "keycloak")
-                    log "Waiting for Keycloak to be ready..."
-                    sleep 20
-                    if [[ "$HEALTH_CHECK" == true ]]; then
-                        wait_for_keycloak_health
-                    fi
-                    ;;
-                "redis")
-                    log "Waiting for Redis to be ready..."
-                    sleep 5
-                    if [[ "$HEALTH_CHECK" == true ]]; then
-                        wait_for_redis_health
-                    fi
-                    ;;
-            esac
-            
-        else
-            error "Failed to start $service"
-            return 1
+        
+        # Handle existing containers gracefully
+        if handle_existing_container "$service" "-f docker-compose.yml" "$env_file"; then
+            # Proceed with normal startup
+            if docker compose -f docker-compose.yml $env_file up -d "$service"; then
+                success "$service started successfully"
+                
+                # Add service-specific startup delays and health checks
+                case "$service" in
+                    "postgresql")
+                        log "Waiting for PostgreSQL to be ready..."
+                        sleep 10
+                        if [[ "$HEALTH_CHECK" == true ]]; then
+                            wait_for_postgresql_health
+                        fi
+                        ;;
+                    "kafka")
+                        log "Waiting for Kafka to be ready..."
+                        sleep 15
+                        if [[ "$HEALTH_CHECK" == true ]]; then
+                            wait_for_kafka_health
+                        fi
+                        ;;
+                    "keycloak")
+                        log "Waiting for Keycloak to be ready..."
+                        sleep 20
+                        if [[ "$HEALTH_CHECK" == true ]]; then
+                            wait_for_keycloak_health
+                        fi
+                        ;;
+                    "redis")
+                        log "Waiting for Redis to be ready..."
+                        sleep 5
+                        if [[ "$HEALTH_CHECK" == true ]]; then
+                            wait_for_redis_health
+                        fi
+                        ;;
+                esac
+            else
+                error "Failed to start $service"
+                return 1
+            fi
         fi
     else
         # Microservice - needs microservices compose file
@@ -744,15 +823,20 @@ start_single_service() {
         fi
         
         info "Starting microservice: $service"
-        if docker compose -f docker-compose.yml -f "$microservices_compose" $env_file up -d "$service"; then
-            success "$service started successfully"
-            
-            if [[ "$HEALTH_CHECK" == true ]]; then
-                wait_for_service_health "$service"
+        
+        # Handle existing containers gracefully
+        if handle_existing_container "$service" "-f docker-compose.yml -f $microservices_compose" "$env_file"; then
+            # Proceed with normal startup
+            if docker compose -f docker-compose.yml -f "$microservices_compose" $env_file up -d "$service"; then
+                success "$service started successfully"
+                
+                if [[ "$HEALTH_CHECK" == true ]]; then
+                    wait_for_service_health "$service"
+                fi
+            else
+                error "Failed to start $service"
+                return 1
             fi
-        else
-            error "Failed to start $service"
-            return 1
         fi
     fi
     
@@ -833,6 +917,12 @@ start_microservices() {
     info "Infrastructure: docker-compose.yml | Microservices: docker-compose.microservices.yml"
     
     # Strategy 3: Use multiple compose files for complete environment
+    if [[ "$RECREATE_CONTAINERS" == true ]]; then
+        info "Recreating microservices containers..."
+        docker compose -f docker-compose.yml -f "$microservices_compose" $env_file down 2>/dev/null || true
+        sleep 2
+    fi
+    
     if docker compose -f docker-compose.yml -f "$microservices_compose" $env_file up $docker_flags; then
         success "Microservices started successfully using consolidated structure"
         
@@ -842,8 +932,15 @@ start_microservices() {
         
         return 0
     else
-        error "Failed to start microservices"
-        return 1
+        # If normal startup fails, try to start existing containers
+        warning "Normal startup failed, attempting to start existing containers..."
+        if docker compose -f docker-compose.yml -f "$microservices_compose" $env_file start; then
+            success "Existing microservices containers started"
+            return 0
+        else
+            error "Failed to start microservices"
+            return 1
+        fi
     fi
 }
 
@@ -1040,7 +1137,7 @@ show_status() {
     fi
     
     echo
-    info "Service URLs:"
+    info "Service URLs (Development Environment):"
     cat << EOF
   Frontend UI:        http://localhost:3000
   Discovery:          http://localhost:8080
@@ -1053,8 +1150,9 @@ show_status() {
   AutoCompliance:     http://localhost:8087
   Admin Service:      http://localhost:8088
   
-  Kafka UI:           http://localhost:8090
   Keycloak:           http://localhost:8180
+  
+  Note: Redis and Kafka UI are disabled in dev environment to reduce resource usage
 EOF
 }
 
@@ -1123,10 +1221,15 @@ main() {
     parse_arguments "$@"
     
     # Show configuration
-    info "DALab Master Script Configuration:"
-    info "  Command: $COMMAND"
-    info "  Environment: $ENVIRONMENT"
-    info "  Project Root: $PROJECT_ROOT"
+                info "DALab Master Script Configuration:"
+            info "  Command: $COMMAND"
+            info "  Environment: $ENVIRONMENT"
+            info "  Project Root: $PROJECT_ROOT"
+            if [[ "$RECREATE_CONTAINERS" == true ]]; then
+                info "  Mode: Recreate existing containers"
+            else
+                info "  Mode: Start existing containers or create new ones"
+            fi
     
     # Validate environment
     validate_environment "$ENVIRONMENT"
@@ -1239,10 +1342,11 @@ main() {
             ;;
             
         "services"|"list")
-            info "Available Services:"
+            info "Available Services for environment: $ENVIRONMENT"
             echo
             info "Infrastructure Services:"
-            printf "  %s\n" "${INFRASTRUCTURE_SERVICES[@]}"
+            local infrastructure_services=($(get_infrastructure_services "$ENVIRONMENT"))
+            printf "  %s\n" "${infrastructure_services[@]}"
             echo
             info "Microservices:"
             printf "  %s\n" "${MICROSERVICES[@]}"

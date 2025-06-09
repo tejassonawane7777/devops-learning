@@ -40,8 +40,8 @@ export KAFKA_BOOTSTRAP_SERVERS="localhost:9092"
 export KEYCLOAK_AUTH_SERVER_URL="http://localhost:8180"
 export KEYCLOAK_REALM="dalab-realm"
 
-# Redis configuration (Docker Compose services)
-export REDIS_URL="redis://localhost:6379"
+# Redis disabled for dev environment to reduce resource usage
+# export REDIS_URL="redis://localhost:6379"
 
 # Development-specific features
 export DEBUG_MODE="true"
@@ -62,7 +62,7 @@ fi
 check_infrastructure() {
     echo -e "${BLUE}🔍 Checking infrastructure services...${NC}"
     
-    local services=("postgresql" "keycloak" "kafka" "redis")
+    local services=("postgresql" "keycloak" "kafka")
     local failed_services=()
     
     for service in "${services[@]}"; do
@@ -82,11 +82,7 @@ check_infrastructure() {
                     failed_services+=("Kafka (port 9092)")
                 fi
                 ;;
-            "redis")
-                if ! nc -z localhost 6379 2>/dev/null; then
-                    failed_services+=("Redis (port 6379)")
-                fi
-                ;;
+                    # Redis removed from dev environment
         esac
     done
     
@@ -116,7 +112,7 @@ show_config() {
     echo "  Database: ${DATABASE_URL}"
     echo "  Kafka: ${KAFKA_BOOTSTRAP_SERVERS}"
     echo "  Keycloak: ${KEYCLOAK_AUTH_SERVER_URL}"
-    echo "  Redis: ${REDIS_URL}"
+    echo "  Redis: Disabled in dev environment"
     echo "  Build First: ${BUILD_FIRST}"
     echo "  Parallel Start: ${PARALLEL_START}"
     echo ""
