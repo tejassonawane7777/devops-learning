@@ -1,0 +1,80 @@
+---
+description: 
+globs: 
+alwaysApply: false
+---
+# DALab Project Conventions - Developer Guide
+
+
+Architecture & Project Structure
+- Microservices: Follow established pattern with Controller → Service → Repository layers
+- Common Entities: Use `da-protos` project for shared entities across services
+- Package Structure: Keep entities/repositories under relevent subpackages. Avoid creating redundent entities. Confirm with user before creating new entinties and repositories.
+- Module packages: Place each microservice/module related classes in corresponding package. Ex  `com.dalab.discovery` for da-discovery,  `com.dalab.catalog` for da-catalog,  `com.dalab.autolabel` for da-autolabel etc.
+- Spring Integration: Use Spring to wire beans and reduce verbosity
+- Database: Follow existing subpackages heirarchy.
+
+Build System & Dependencies
+- Build Tool: Use `gradle.build.kts` (Kotlin DSL) for all Gradle configurations
+- Dependency Verification: Confirm dependency group ID and name explicitly when adding new dependencies
+- Complete Code: Generate complete, runnable code - confirm with team when in doubt
+- Change Propagation: When modifying parent/base classes, ensure changes propagate to all child classes
+- Verification: Verify changes after each development step
+
+API & Service Design
+- Port Standardization: All microservices use internal port `8080`, external ports `8081-8089`
+- REST Endpoints: Follow RESTful design patterns with proper HTTP methods
+- Security: Use JWT + RBAC with Keycloak integration on port `8180`
+- Health Checks: Include Actuator endpoints for monitoring (`/actuator/health`)
+- API Documentation: Maintain OpenAPI/Swagger documentation for all endpoints
+
+Database & Infrastructure
+- Database: Use PostgreSQL with service-specific schemas (`dalab_[service]`)
+- Docker: All services containerized with health checks, internal port `8080`
+- Properties: Place all configuration in src/main/resources/. Example `src/main/resources/application.properties`
+- Docker Files: Store Docker-related changes in `src/main/docker`
+- Keycloak: Authentication via `localhost:8180/realms/dalab` (standardized)
+
+File Organization & Scripts
+- Documentation: Update docs in `docs/` directory for any architectural changes
+- Scripts: All build/run/utility scripts go in `deployment/scripts/` directory
+- Working Log: Maintain running log of tasks at `docs/workinglog.md` with timestamps
+- TODO Management: Update `docs/TODO.md` for future tasks with timestamps
+- Task Planning: Use `docs/tasks.md` to plan and track task completion
+
+Security & Authentication
+- Keycloak Integration: Use port `8180` with realm `dalab` for all services
+- JWT Configuration: Standard JWT issuer URI: `http://localhost:8180/realms/dalab`
+- Role-Based Access: Implement RBAC for all endpoints based on user roles
+- Social Login: Support Google/Facebook OAuth2 integration through Keycloak
+
+Docker & Deployment
+- Container Ports: All microservices expose internal port `8080`
+- Port Mapping: External ports follow sequential pattern `8081-8089`
+- Environment Files: Use centralized environment management in `deployment/environments/`
+- Health Checks: Include container health checks with appropriate timeouts
+- Build Contexts: Reference individual service Docker files via build contexts
+
+Testing & Quality Assurance
+- Test Coverage: Aim for >80% coverage for critical business logic
+- Integration Tests: Use TestContainers for database and Kafka testing
+- Build Validation: Ensure zero compilation errors across all services
+- Performance: Target <2 second response time for all API endpoints
+
+Development Workflow
+- Gradle Build: Use root `./gradlew build` for multi-project builds
+- Service Build: Individual service builds via `./gradlew :service-name:build`
+- Environment Setup: Use `deployment/scripts/dalab-master.sh` for environment management
+- Port Validation: Verify no port conflicts using standardized allocation
+- Documentation: Update relevant documentation with any architectural changes
+
+ Compliance & Standards
+- Enterprise Standards: Follow enterprise-grade patterns for scalability
+- Spring Boot: Leverage Spring Boot best practices for configuration and security
+- Event-Driven: Use Kafka for inter-service communication with 14 configured topics
+- Multi-Cloud: Support AWS, Azure, GCP integration patterns where applicable
+- Monitoring: Include comprehensive logging and metrics collection
+
+---
+
+Remember: Always confirm with the team when making significant architectural decisions or when uncertain about implementation approaches. These conventions ensure consistency, maintainability, and production readiness across the entire DALab platform.

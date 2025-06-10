@@ -5,6 +5,11 @@ plugins {
     id("io.spring.dependency-management") version "1.1.4"
 }
 
+repositories {
+    mavenCentral()
+    google()
+}
+
 java {
     sourceCompatibility = JavaVersion.VERSION_21
     targetCompatibility = JavaVersion.VERSION_21
@@ -56,22 +61,18 @@ protobuf {
         // The version of protoc must match protobuf-java. Or use a toolchain.
         artifact = "com.google.protobuf:protoc:3.25.3"
     }
+    
     generateProtoTasks {
         all().forEach { task ->
             // Configure output for generated Java files
             task.builtins {
                 java {
-                    // Removed problematic option("annotate_code")
+                    // Standard Java generation
                 }
             }
-        }
-    }
-    // Specifies the directory where .proto files are located.
-    sourceSets {
-        main {
-            proto {
-                srcDir("src/main/proto")
-            }
+            
+            // Ensure Google well-known types are available
+            task.dependsOn("extractIncludeProto")
         }
     }
 }
@@ -111,4 +112,6 @@ tasks.withType<ProcessResources> {
 // Configure compilation order
 tasks.withType<JavaCompile> {
     dependsOn(tasks.named("generateProto"))
-} 
+}
+
+ 

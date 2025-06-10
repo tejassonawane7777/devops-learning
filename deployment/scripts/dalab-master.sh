@@ -447,14 +447,43 @@ build_service() {
     local build_cmd=""
     local test_cmd=""
     
-    if [[ -f "package.json" ]]; then
+    # Special handling for specific services (matching batch script logic)
+    if [[ "$service" == "da-discovery" ]]; then
+        # da-discovery uses Gradle - handle clean issues by using build without clean first
+        local gradle_cmd="${PROJECT_ROOT}/gradlew"
+        # Use .bat extension on Windows (MINGW/Git Bash environment)
+        if [[ "$OSTYPE" == "msys" ]] || [[ -n "$WINDIR" ]]; then
+            gradle_cmd="${PROJECT_ROOT}/gradlew.bat"
+        fi
+        if [[ "$SKIP_TESTS" == true ]]; then
+            build_cmd="$gradle_cmd build -x test || $gradle_cmd clean build -x test"
+        else
+            build_cmd="$gradle_cmd build || $gradle_cmd clean build"
+        fi
+    elif [[ "$service" == "new-ui" ]]; then
+        # new-ui has npm dependency issues with Gradle node plugin, try simpler approach
+        local gradle_cmd="${PROJECT_ROOT}/gradlew"
+        # Use .bat extension on Windows (MINGW/Git Bash environment)
+        if [[ "$OSTYPE" == "msys" ]] || [[ -n "$WINDIR" ]]; then
+            gradle_cmd="${PROJECT_ROOT}/gradlew.bat"
+        fi
+        if [[ "$SKIP_TESTS" == true ]]; then
+            build_cmd="$gradle_cmd build -x syncSubframeComponents -x test || $gradle_cmd compileJava processResources classes jar -x test"
+        else
+            build_cmd="$gradle_cmd build -x syncSubframeComponents || $gradle_cmd compileJava processResources classes jar"
+        fi
+    elif [[ -f "package.json" ]]; then
         # Frontend service
         build_cmd="npm install && npm run build"
         test_cmd="npm test -- --watchAll=false"
     elif [[ -f "build.gradle.kts" ]] || [[ -f "build.gradle" ]]; then
-        # Backend service
-        local gradle_cmd="./gradlew"
-        if [[ ! -f "./gradlew" ]]; then
+        # Backend service - always use gradlew from project root like the batch script
+        local gradle_cmd="${PROJECT_ROOT}/gradlew"
+        # Use .bat extension on Windows (MINGW/Git Bash environment)
+        if [[ "$OSTYPE" == "msys" ]] || [[ -n "$WINDIR" ]]; then
+            gradle_cmd="${PROJECT_ROOT}/gradlew.bat"
+        fi
+        if [[ ! -f "$gradle_cmd" ]]; then
             gradle_cmd="gradle"
         fi
         

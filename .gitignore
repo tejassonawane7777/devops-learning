@@ -88,4 +88,4 @@ yarn-error.log*
 .dockerignore
 
 # Cursor IDE
-.cursor/ 
+#.cursor/ 

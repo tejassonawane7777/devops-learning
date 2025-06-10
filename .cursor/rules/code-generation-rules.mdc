@@ -1,0 +1,12 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+Java Version: Use Java 21 with modern language features
+Code Quality: Generate high-quality code per Java readability standards
+Documentation: Generate meaningful Javadoc for all classes and public methods
+Naming: Use camelCase notation treating abbreviations as single words (e.g., AwsClient, GcpService)
+Interfaces: Prefix all interfaces with "I" (e.g., IUserService, ICatalogRepository)
+Constants: Use constants for string literals. Use Constant classes to group related string lierals together.
+Exception Handling: Use custom Exception derivatives for exception handling. For example in da-discovery module use DiscoveryException. Similarly use AutoLabelException in da-autolabel.
