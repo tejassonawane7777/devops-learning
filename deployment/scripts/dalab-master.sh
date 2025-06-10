@@ -663,7 +663,7 @@ start_infrastructure() {
     if [[ "$env" == "test" ]]; then
         docker network create dalab-test-network 2>/dev/null || true
     else
-        docker network create dalab-network 2>/dev/null || true
+    docker network create dalab-network 2>/dev/null || true
     fi
     
     # Load environment variables
@@ -685,10 +685,10 @@ start_infrastructure() {
         if handle_existing_container "$service" "-f docker-compose.yml" "$env_file"; then
             # Proceed with normal startup
             if docker compose -f docker-compose.yml $env_file up -d "$service"; then
-                success "$service started"
-            else
-                error "Failed to start $service"
-                return 1
+            success "$service started"
+        else
+            error "Failed to start $service"
+            return 1
             fi
         fi
         
@@ -936,11 +936,11 @@ start_microservices() {
         warning "Normal startup failed, attempting to start existing containers..."
         if docker compose -f docker-compose.yml -f "$microservices_compose" $env_file start; then
             success "Existing microservices containers started"
-            return 0
-        else
-            error "Failed to start microservices"
-            return 1
-        fi
+        return 0
+    else
+        error "Failed to start microservices"
+        return 1
+    fi
     fi
 }
 
@@ -1221,10 +1221,10 @@ main() {
     parse_arguments "$@"
     
     # Show configuration
-                info "DALab Master Script Configuration:"
-            info "  Command: $COMMAND"
-            info "  Environment: $ENVIRONMENT"
-            info "  Project Root: $PROJECT_ROOT"
+    info "DALab Master Script Configuration:"
+    info "  Command: $COMMAND"
+    info "  Environment: $ENVIRONMENT"
+    info "  Project Root: $PROJECT_ROOT"
             if [[ "$RECREATE_CONTAINERS" == true ]]; then
                 info "  Mode: Recreate existing containers"
             else
@@ -1301,22 +1301,22 @@ main() {
                     docker compose -f docker-compose.microservices.yml logs -f "$SINGLE_SERVICE" 2>/dev/null
                 fi
             else
-                stop_services "$ENVIRONMENT"
-                sleep 5
-                
-                if [[ "$SERVICES_ONLY" == true ]]; then
-                    start_microservices "$ENVIRONMENT"
-                elif [[ "$INFRASTRUCTURE_ONLY" == true ]]; then
-                    start_infrastructure "$ENVIRONMENT"
-                else
-                    start_infrastructure "$ENVIRONMENT"
-                    start_microservices "$ENVIRONMENT"
-                fi
-                
-                if [[ "$SHOW_LOGS" == true ]]; then
-                    show_logs "$ENVIRONMENT"
-                else
-                    show_status "$ENVIRONMENT"
+            stop_services "$ENVIRONMENT"
+            sleep 5
+            
+            if [[ "$SERVICES_ONLY" == true ]]; then
+                start_microservices "$ENVIRONMENT"
+            elif [[ "$INFRASTRUCTURE_ONLY" == true ]]; then
+                start_infrastructure "$ENVIRONMENT"
+            else
+                start_infrastructure "$ENVIRONMENT"
+                start_microservices "$ENVIRONMENT"
+            fi
+            
+            if [[ "$SHOW_LOGS" == true ]]; then
+                show_logs "$ENVIRONMENT"
+            else
+                show_status "$ENVIRONMENT"
                 fi
             fi
             ;;

@@ -90,13 +90,13 @@ GRANT SELECT ON ALL TABLES IN SCHEMA dalab_catalog, dalab_policyengine TO da_aut
 GRANT SELECT, INSERT, UPDATE ON ALL TABLES IN SCHEMA dalab_common TO da_autocompliance_user;
 
 -- Admin Service User (highest privileges)
-CREATE USER da_admin_user WITH PASSWORD 'admin_secure_2024';
-GRANT CONNECT ON DATABASE dalab_db TO da_admin_user;
-GRANT USAGE ON ALL SCHEMAS IN DATABASE dalab_db TO da_admin_user;
-GRANT ALL PRIVILEGES ON SCHEMA dalab_admin TO da_admin_user;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA dalab_common TO da_admin_user;
+CREATE USER da_admin_service_user WITH PASSWORD 'admin_secure_2024';
+GRANT CONNECT ON DATABASE dalab_db TO da_admin_service_user;
+GRANT USAGE ON ALL SCHEMAS IN DATABASE dalab_db TO da_admin_service_user;
+GRANT ALL PRIVILEGES ON SCHEMA dalab_admin TO da_admin_service_user;
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA dalab_common TO da_admin_service_user;
 GRANT SELECT ON ALL TABLES IN SCHEMA dalab_catalog, dalab_discovery, dalab_policyengine, 
-    dalab_reporting, dalab_autolabel, dalab_autoarchival, dalab_autodelete, dalab_autocompliance TO da_admin_user;
+    dalab_reporting, dalab_autolabel, dalab_autoarchival, dalab_autodelete, dalab_autocompliance TO da_admin_service_user;
 
 -- Create utility functions
 CREATE OR REPLACE FUNCTION dalab_common.update_updated_at_column()
@@ -115,7 +115,7 @@ END;
 $$ LANGUAGE 'plpgsql';
 
 -- Set default privileges for future objects in each schema
-ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_common GRANT ALL ON TABLES TO dalab_admin;
+ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_common GRANT ALL ON TABLES TO da_admin_service_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_catalog GRANT ALL ON TABLES TO da_catalog_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_discovery GRANT ALL ON TABLES TO da_discovery_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_policyengine GRANT ALL ON TABLES TO da_policyengine_user;
@@ -124,10 +124,10 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autolabel GRANT ALL ON TABLES TO da_aut
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autoarchival GRANT ALL ON TABLES TO da_autoarchival_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autodelete GRANT ALL ON TABLES TO da_autodelete_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autocompliance GRANT ALL ON TABLES TO da_autocompliance_user;
-ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_admin GRANT ALL ON TABLES TO da_admin_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_admin GRANT ALL ON TABLES TO da_admin_service_user;
 
 -- Set default privileges for sequences
-ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_common GRANT ALL ON SEQUENCES TO dalab_admin;
+ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_common GRANT ALL ON SEQUENCES TO da_admin_service_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_catalog GRANT ALL ON SEQUENCES TO da_catalog_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_discovery GRANT ALL ON SEQUENCES TO da_discovery_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_policyengine GRANT ALL ON SEQUENCES TO da_policyengine_user;
@@ -136,7 +136,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autolabel GRANT ALL ON SEQUENCES TO da_
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autoarchival GRANT ALL ON SEQUENCES TO da_autoarchival_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autodelete GRANT ALL ON SEQUENCES TO da_autodelete_user;
 ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_autocompliance GRANT ALL ON SEQUENCES TO da_autocompliance_user;
-ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_admin GRANT ALL ON SEQUENCES TO da_admin_user;
+ALTER DEFAULT PRIVILEGES IN SCHEMA dalab_admin GRANT ALL ON SEQUENCES TO da_admin_service_user;
 
 -- Comment for tracking
 COMMENT ON DATABASE dalab_db IS 'DALab Microservices Database - Initialized with unified schema';

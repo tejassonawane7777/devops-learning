@@ -884,7 +884,7 @@ if "%env%"=="test" (
     echo   Kafka UI:           http://localhost:8190
     echo   Keycloak:           http://localhost:8280
 ) else (
-    echo   Frontend UI:        http://localhost:3000
+echo   Frontend UI:        http://localhost:3000
     echo   Discovery:          http://localhost:8081
     echo   Catalog:            http://localhost:8082
     echo   Policy Engine:      http://localhost:8083
@@ -894,9 +894,9 @@ if "%env%"=="test" (
     echo   AutoDelete:         http://localhost:8087
     echo   AutoCompliance:     http://localhost:8088
     echo   Admin Service:      http://localhost:8089
-    echo.
-    echo   Kafka UI:           http://localhost:8090
-    echo   Keycloak:           http://localhost:8180
+echo.
+echo   Kafka UI:           http://localhost:8090
+echo   Keycloak:           http://localhost:8180
 )
 goto :eof
 
@@ -1026,22 +1026,22 @@ if "%COMMAND%"=="build" (
             docker compose logs -f "%SINGLE_SERVICE%" 2>nul || docker compose -f docker-compose.microservices.yml logs -f "%SINGLE_SERVICE%" 2>nul
         )
     ) else (
-        call :stop_services "%ENVIRONMENT%"
-        timeout /t 5 /nobreak >nul
-        
-        if "%SERVICES_ONLY%"=="true" (
-            call :start_microservices "%ENVIRONMENT%"
-        ) else if "%INFRASTRUCTURE_ONLY%"=="true" (
-            call :start_infrastructure "%ENVIRONMENT%"
-        ) else (
-            call :start_infrastructure "%ENVIRONMENT%"
-            if not errorlevel 1 call :start_microservices "%ENVIRONMENT%"
-        )
-        
-        if "%SHOW_LOGS%"=="true" (
-            call :show_logs "%ENVIRONMENT%"
-        ) else (
-            call :show_status "%ENVIRONMENT%"
+    call :stop_services "%ENVIRONMENT%"
+    timeout /t 5 /nobreak >nul
+    
+    if "%SERVICES_ONLY%"=="true" (
+        call :start_microservices "%ENVIRONMENT%"
+    ) else if "%INFRASTRUCTURE_ONLY%"=="true" (
+        call :start_infrastructure "%ENVIRONMENT%"
+    ) else (
+        call :start_infrastructure "%ENVIRONMENT%"
+        if not errorlevel 1 call :start_microservices "%ENVIRONMENT%"
+    )
+    
+    if "%SHOW_LOGS%"=="true" (
+        call :show_logs "%ENVIRONMENT%"
+    ) else (
+        call :show_status "%ENVIRONMENT%"
         )
     )
     

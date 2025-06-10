@@ -65,8 +65,8 @@ spring:
     oauth2:
       resourceserver:
         jwt:
-          issuer-uri: http://localhost:9080/realms/jhipster
-          jwk-set-uri: http://localhost:9080/realms/jhipster/protocol/openid-connect/certs
+          issuer-uri: http://localhost:8180/realms/dalab
+          jwk-set-uri: http://localhost:8180/realms/dalab/protocol/openid-connect/certs
   
   # Actuator Configuration
   management:
