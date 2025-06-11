@@ -117,23 +117,8 @@ services:
       timeout: 10s
       retries: 5
 
-  # Redis Cache (Test Environment)
-  redis:
-    image: redis:7.2-alpine
-    container_name: dalab-redis-test
-    ports:
-      - "6479:6379"    # Test port offset +100
-    volumes:
-      - redis-test-data:/data
-    command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
-    restart: unless-stopped
-    networks:
-      - dalab-test-network
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
-      timeout: 5s
-      retries: 3
+  # Redis removed from test environment to reduce resource usage
+  # For production environment, Redis is available in prod/docker-compose.yml
 
   # Nginx Load Balancer (Test Environment)
   nginx:
@@ -162,8 +147,6 @@ volumes:
   keycloak-test-data:
     driver: local
   kafka-test-kraft:
-    driver: local
-  redis-test-data:
     driver: local
 
 networks:

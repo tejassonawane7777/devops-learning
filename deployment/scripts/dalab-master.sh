@@ -117,10 +117,10 @@ get_infrastructure_services() {
     
     if [[ "$env" == "prod" ]]; then
         # Production: all services including Redis and Kafka UI
-        services=("postgresql" "redis" "kafka" "kafka-ui" "keycloak")
+        services=("postgresql" "redis-master" "kafka" "kafka-ui" "keycloak")
     elif [[ "$env" == "test" ]]; then
-        # Test: include Redis but not Kafka UI
-        services=("postgresql" "redis" "kafka" "keycloak")
+        # Test: no Redis, no Kafka UI to reduce resource usage
+        services=("postgresql" "kafka" "keycloak")
     else
         # Dev: minimal services (no Redis, no Kafka UI)
         services=("postgresql" "kafka" "keycloak")
@@ -924,11 +924,13 @@ start_single_service() {
             [[ "$env" == "test" ]] && port="5532"
             info "PostgreSQL: localhost:$port (user: dalab, password: dalab)"
             ;;
-        "redis")
-            local port="6379"
-            [[ "$env" == "test" ]] && port="6479"
-            info "Redis: localhost:$port"
-            ;;
+                            "redis"|"redis-master")
+                        if [[ "$env" == "prod" ]]; then
+                            info "Redis Master: localhost:6379 (password required)"
+                        else
+                            info "Redis is not available in $env environment (production only)"
+                        fi
+                        ;;
         "da-"*)
             local port_map=("da-discovery:8081" "da-catalog:8082" "da-policyengine:8083" "da-reporting:8084" "da-autolabel:8085" "da-autoarchival:8086" "da-autodelete:8087" "da-autocompliance:8088" "da-admin-service:8089")
             for mapping in "${port_map[@]}"; do
@@ -1058,7 +1060,11 @@ wait_for_redis_health() {
     local retries=15
     local container_name=$(docker ps -q -f name=redis)
     while [[ $retries -gt 0 ]]; do
+        # Handle both redis (test) and redis-master (prod) container names
         if docker exec "$container_name" redis-cli ping | grep -q PONG; then
+            success "Redis is ready"
+            return 0
+        elif docker exec "$container_name" redis-cli -a "${REDIS_PASSWORD:-}" ping | grep -q PONG; then
             success "Redis is ready"
             return 0
         fi
@@ -1199,23 +1205,59 @@ show_status() {
     fi
     
     echo
-    info "Service URLs (Development Environment):"
-    cat << EOF
+    info "Service URLs (${env^} Environment):"
+    if [[ "$env" == "dev" ]]; then
+        cat << EOF
   Frontend UI:        http://localhost:3000
-  Discovery:          http://localhost:8080
-  Catalog:            http://localhost:8081
-  Policy Engine:      http://localhost:8082
-  Reporting:          http://localhost:8083
-  AutoLabel:          http://localhost:8084
-  AutoArchival:       http://localhost:8085
-  AutoDelete:         http://localhost:8086
-  AutoCompliance:     http://localhost:8087
-  Admin Service:      http://localhost:8088
+  Discovery:          http://localhost:8081
+  Catalog:            http://localhost:8082
+  Policy Engine:      http://localhost:8083
+  Reporting:          http://localhost:8084
+  AutoLabel:          http://localhost:8085
+  AutoArchival:       http://localhost:8086
+  AutoDelete:         http://localhost:8087
+  AutoCompliance:     http://localhost:8088
+  Admin Service:      http://localhost:8089
   
   Keycloak:           http://localhost:8180
   
   Note: Redis and Kafka UI are disabled in dev environment to reduce resource usage
 EOF
+    elif [[ "$env" == "test" ]]; then
+        cat << EOF
+  Frontend UI:        http://localhost:3100
+  Discovery:          http://localhost:8181
+  Catalog:            http://localhost:8182
+  Policy Engine:      http://localhost:8183
+  Reporting:          http://localhost:8184
+  AutoLabel:          http://localhost:8185
+  AutoArchival:       http://localhost:8186
+  AutoDelete:         http://localhost:8187
+  AutoCompliance:     http://localhost:8188
+  Admin Service:      http://localhost:8189
+  
+  Keycloak:           http://localhost:8280
+  
+  Note: Redis and Kafka UI are disabled in test environment to reduce resource usage
+EOF
+    else
+        cat << EOF
+  Frontend UI:        http://localhost:3000
+  Discovery:          http://localhost:8081
+  Catalog:            http://localhost:8082
+  Policy Engine:      http://localhost:8083
+  Reporting:          http://localhost:8084
+  AutoLabel:          http://localhost:8085
+  AutoArchival:       http://localhost:8086
+  AutoDelete:         http://localhost:8087
+  AutoCompliance:     http://localhost:8088
+  Admin Service:      http://localhost:8089
+  
+  Keycloak:           http://localhost:8180
+  Redis Master:       localhost:6379 (password required)
+  Kafka UI:           http://localhost:8090
+EOF
+    fi
 }
 
 show_logs() {
