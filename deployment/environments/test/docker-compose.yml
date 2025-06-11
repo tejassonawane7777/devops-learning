@@ -66,52 +66,56 @@ services:
       - postgresql
     restart: unless-stopped
 
-  # Zookeeper for Kafka (Test Environment)
-  zookeeper:
-    image: confluentinc/cp-zookeeper:7.5.3
-    container_name: dalab-zookeeper-test
-    environment:
-      ZOOKEEPER_CLIENT_PORT: 2181
-      ZOOKEEPER_TICK_TIME: 2000
-      ZOOKEEPER_SYNC_LIMIT: 2
-    ports:
-      - "2281:2181"    # Test port offset +100
-    volumes:
-      - zookeeper-test-data:/var/lib/zookeeper/data
-      - zookeeper-test-logs:/var/lib/zookeeper/log
-    restart: unless-stopped
-    networks:
-      - dalab-test-network
-
-  # Kafka Message Broker (Test Environment)
+  # Single Kafka container with KRaft mode (no Zookeeper needed) - Test Environment
   kafka:
     image: confluentinc/cp-kafka:7.5.3
     container_name: dalab-kafka-test
-    depends_on:
-      - zookeeper
     environment:
-      KAFKA_BROKER_ID: 1
-      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT
-      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9192
+      # KRaft mode configuration - Test Environment
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: 'broker,controller'
+      KAFKA_CONTROLLER_QUORUM_VOTERS: '1@kafka:29093'
+      KAFKA_LISTENERS: 'PLAINTEXT://kafka:29092,CONTROLLER://kafka:29093,PLAINTEXT_HOST://0.0.0.0:9192'
+      KAFKA_INTER_BROKER_LISTENER_NAME: 'PLAINTEXT'
+      KAFKA_ADVERTISED_LISTENERS: 'PLAINTEXT://kafka:29092,PLAINTEXT_HOST://localhost:9192'
+      KAFKA_CONTROLLER_LISTENER_NAMES: 'CONTROLLER'
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: 'CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT,PLAINTEXT_HOST:PLAINTEXT'
+      
+      # Cluster settings for KRaft
+      KAFKA_CLUSTER_ID: 'MkU3OEVBNTcwNTJENDM2Qk'
+      
+      # Topic and replication settings (single node)
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: 'true'
       KAFKA_NUM_PARTITIONS: 3
       KAFKA_DEFAULT_REPLICATION_FACTOR: 1
-    ports:
-      - "9192:9092"    # Test port offset +100
+      KAFKA_MIN_INSYNC_REPLICAS: 1
+      
+      # Performance and retention settings
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_LOG_SEGMENT_BYTES: 1073741824
+      KAFKA_CONFLUENT_SUPPORT_METRICS_ENABLE: 'false'
+      
+      # Memory settings for test environment
+      KAFKA_HEAP_OPTS: "-Xmx512M -Xms512M"
+      
+      # Log directories for KRaft
+      KAFKA_LOG_DIRS: '/var/lib/kafka/data'
     volumes:
-      - kafka-test-data:/var/lib/kafka/data
-    restart: unless-stopped
+      - kafka-test-kraft:/var/lib/kafka/data
     networks:
       - dalab-test-network
+    ports:
+      - "9192:9192"  # Test environment uses different external port
+    restart: unless-stopped
     healthcheck:
       test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
       interval: 30s
       timeout: 10s
-      retries: 3
+      retries: 5
 
   # Redis Cache (Test Environment)
   redis:
@@ -157,11 +161,7 @@ volumes:
     driver: local
   keycloak-test-data:
     driver: local
-  zookeeper-test-data:
-    driver: local
-  zookeeper-test-logs:
-    driver: local
-  kafka-test-data:
+  kafka-test-kraft:
     driver: local
   redis-test-data:
     driver: local

@@ -1232,3 +1232,50 @@ docker compose -f docker-compose.yml -f docker-compose.microservices.yml config 
 - Test authentication flow with corrected configurations
 - Validate microservice-to-microservice communication
 - Update any remaining port conflicts per `docs/port-consolidation-plan.md`
+
+## 🚀 **KAFKA KRAFT CONFIGURATION STANDARDIZATION COMPLETED** - 2025-01-02 23:55:00
+
+### **MAJOR INFRASTRUCTURE UPGRADE**: 
+- **Kafka KRaft Mode**: All environments now use modern Kafka KRaft mode instead of legacy Zookeeper
+- **Consistency Achieved**: Development, test, and production environments now have identical Kafka configurations
+- **Resource Optimization**: Eliminated Zookeeper dependency reducing infrastructure complexity and memory usage
+- **Individual Microservices**: Updated standalone Docker compose files for consistency
+
+### **Files Updated**:
+1. **`deployment/environments/test/docker-compose.yml`**
+   - Removed: Zookeeper service configuration
+   - Added: KRaft mode with test-specific ports (9192:9192)
+   - Updated: Volume from `kafka-test-data` to `kafka-test-kraft`
+
+2. **`deployment/environments/prod/docker-compose.yml`**
+   - Removed: Zookeeper service configuration  
+   - Added: KRaft mode with production-optimized settings (1GB heap)
+   - Updated: Volume from `kafka_data` to `kafka_kraft_data`
+
+3. **`new-ui/src/main/docker/docker-compose.dev.yml`**
+   - Removed: Zookeeper service configuration
+   - Added: KRaft mode configuration matching main deployment
+   - Added: `kafka-kraft-data` volume
+
+4. **`da-discovery/src/main/docker/kafka.yml`**
+   - Removed: Zookeeper service and dependency
+   - Added: Complete KRaft configuration for standalone usage
+   - Added: Health checks and volume management
+
+### **KRaft Configuration Benefits**:
+- **🚀 Faster Startup**: No Zookeeper dependency reduces startup time
+- **💾 Lower Memory**: 512MB-1GB less memory usage per environment
+- **🔧 Simplified**: Single Kafka container instead of Kafka+Zookeeper
+- **📊 Better Performance**: KRaft mode provides better metadata handling
+- **🔄 Consistent**: All environments (dev/test/prod) now use same architecture
+
+### **Environment-Specific Settings**:
+- **Development**: 512MB heap, port 9092, basic retention
+- **Test**: 512MB heap, port 9192, basic retention  
+- **Production**: 1GB heap, port 9092, optimized retention and compression
+
+### **Validation Required**:
+- Test all environments startup: `./deployment/scripts/dalab-master.sh start dev`
+- Verify Kafka health checks pass in all environments
+- Confirm microservices can connect to KRaft-mode Kafka
+- Validate topic auto-creation works properly
