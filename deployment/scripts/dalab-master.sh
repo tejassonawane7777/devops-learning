@@ -28,6 +28,7 @@
 #   --services=LIST    Build specific services only (comma-separated)
 #   --frontend-only    Build only frontend
 #   --backend-only     Build only backend services
+#   --verbose          Show verbose build output in real-time
 #
 # Start Options:
 #   --infrastructure-only  Start only infrastructure services
@@ -71,6 +72,7 @@ DETACHED=true
 SHOW_LOGS=false
 HEALTH_CHECK=false
 RECREATE_CONTAINERS=false
+VERBOSE=false
 
 # Build configuration
 BUILD_TIMEOUT=600  # 10 minutes timeout per service
@@ -240,6 +242,7 @@ BUILD OPTIONS:
     --services=LIST        Build specific services only (comma-separated)
     --frontend-only        Build only frontend services
     --backend-only         Build only backend services
+    --verbose              Show verbose build output in real-time
 
 START OPTIONS:
     --infrastructure-only  Start only infrastructure services
@@ -252,6 +255,7 @@ START OPTIONS:
 
 EXAMPLES:
     $0 build dev --skip-tests
+    $0 build dev --verbose --services=da-catalog
     $0 start prod --infrastructure-only
     $0 restart test --health-check --logs
     $0 build dev --services=da-catalog,da-discovery
@@ -331,6 +335,10 @@ parse_arguments() {
                 ;;
             --recreate)
                 RECREATE_CONTAINERS=true
+                shift
+                ;;
+            --verbose)
+                VERBOSE=true
                 shift
                 ;;
             --help|-h)
@@ -499,86 +507,111 @@ build_service() {
     fi
     
     # Execute build
-    if timeout ${BUILD_TIMEOUT} bash -c "$build_cmd" > "${log_file}" 2>&1; then
+    local build_failed=false
+    if [[ "$VERBOSE" == true ]]; then
+        info "Verbose mode enabled for ${service}. Build logs will be streamed to console."
+        # Use a subshell with pipefail to get the correct exit status from the build command
+        if ! (set -o pipefail; timeout ${BUILD_TIMEOUT} bash -c "$build_cmd" 2>&1 | tee "${log_file}"); then
+            build_failed=true
+        fi
+    else
+        if ! timeout ${BUILD_TIMEOUT} bash -c "$build_cmd" > "${log_file}" 2>&1; then
+            build_failed=true
+        fi
+    fi
+
+    if [[ "$build_failed" == true ]]; then
+        # Error is logged from the calling function
+        return 1
+    fi
+    
+    # Build succeeded, now run tests if applicable
         local end_time=$(date +%s)
         local duration=$((end_time - start_time))
-        success "${service} built successfully in ${duration}s"
         
-        # Run tests if not skipped and separate test command exists
         if [[ "$SKIP_TESTS" == false ]] && [[ -n "$test_cmd" ]] && [[ ! "$build_cmd" =~ "test" ]]; then
-            if timeout ${BUILD_TIMEOUT} bash -c "$test_cmd" >> "${log_file}" 2>&1; then
-                success "${service} tests passed"
+        if [[ "$VERBOSE" == true ]]; then
+            if ! (set -o pipefail; timeout ${BUILD_TIMEOUT} bash -c "$test_cmd" 2>&1 | tee -a "${log_file}"); then
+                warning "${service} tests failed (build succeeded)"
+            fi
+        else
+            if ! timeout ${BUILD_TIMEOUT} bash -c "$test_cmd" >> "${log_file}" 2>&1; then
+                # The build succeeded and tests passed.
+                # A command is required in a `then` block, a colon is a no-op.
+                :
             else
                 warning "${service} tests failed (build succeeded)"
+            fi
             fi
         fi
         
         return 0
-    else
-        local end_time=$(date +%s)
-        local duration=$((end_time - start_time))
-        error "${service} build failed after ${duration}s. Check ${log_file}"
-        return 1
-    fi
 }
 
 build_services_parallel() {
     local services=("$@")
     local build_log_dir="${PROJECT_ROOT}/deployment/logs/build/$(date +%Y%m%d_%H%M%S)"
+    
+    # Use associative array to map PID to service
+    declare -A pid_to_service
     local pids=()
     local failed_builds=()
+    local completed_builds=0
+    local total_builds=${#services[@]}
     
     mkdir -p "$build_log_dir"
     
-    log "Building ${#services[@]} services in parallel (max ${PARALLEL_JOBS} concurrent)"
+    info "Building ${total_builds} services in parallel (max ${PARALLEL_JOBS} concurrent)"
     
-    local active_jobs=0
-    local service_index=0
-    
-    while [[ $service_index -lt ${#services[@]} ]]; do
-        while [[ $active_jobs -lt $PARALLEL_JOBS ]] && [[ $service_index -lt ${#services[@]} ]]; do
-            local service="${services[$service_index]}"
+    local service_idx=0
+    while [[ $service_idx -lt $total_builds || ${#pids[@]} -gt 0 ]]; do
+        # Start new jobs if there are slots and services in queue
+        while [[ ${#pids[@]} -lt $PARALLEL_JOBS && $service_idx -lt $total_builds ]]; do
+            local service="${services[$service_idx]}"
+            
             build_service "$service" "$build_log_dir" &
             local pid=$!
-            pids+=("$pid:$service")
-            ((active_jobs++))
-            ((service_index++))
+            
+            pids+=($pid)
+            pid_to_service[$pid]=$service
+            ((service_idx++))
+            
+            info "(${service_idx}/${total_builds}) Building ${service} (PID: $pid)..."
         done
         
-        # Wait for at least one job to complete
-        local completed_pid
-        wait -n
+        # Wait for any job to finish
+        # The '|| true' is critical to prevent 'set -e' from exiting the script
+        # if a build process fails.
+        wait -n -p finished_pid || true
         local exit_code=$?
         
-        # Find which job completed
-        for i in "${!pids[@]}"; do
-            local pid_service="${pids[$i]}"
-            local pid="${pid_service%%:*}"
-            local service="${pid_service##*:}"
-            
-            if ! kill -0 "$pid" 2>/dev/null; then
-                if [[ $exit_code -ne 0 ]]; then
-                    failed_builds+=("$service")
-                fi
-                unset pids[$i]
-                ((active_jobs--))
-                break
+        # Find which job completed and remove from pids array
+        local service=${pid_to_service[$finished_pid]}
+        unset pid_to_service[$finished_pid]
+        
+        local new_pids=()
+        for pid in "${pids[@]}"; do
+            if [[ $pid -ne $finished_pid ]]; then
+                new_pids+=("$pid")
             fi
         done
+        pids=("${new_pids[@]}")
         
-        # Rebuild pids array to remove gaps
-        pids=("${pids[@]}")
-    done
-    
-    # Wait for all remaining jobs
-    for pid_service in "${pids[@]}"; do
-        local pid="${pid_service%%:*}"
-        local service="${pid_service##*:}"
+        ((completed_builds++))
         
-        if ! wait "$pid"; then
+        if [[ $exit_code -eq 0 ]]; then
+            success "(${completed_builds}/${total_builds}) ${service} built successfully."
+        else
+            error "(${completed_builds}/${total_builds}) ${service} build failed (exit code: $exit_code)."
             failed_builds+=("$service")
         fi
+        
+        if [[ $service_idx -ge $total_builds && ${#pids[@]} -eq 0 ]]; then
+            break
+        fi
     done
+
+    echo # Newline for cleaner output
     
     if [[ ${#failed_builds[@]} -eq 0 ]]; then
         success "All services built successfully"

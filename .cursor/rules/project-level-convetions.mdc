@@ -1,10 +1,9 @@
 ---
 description: 
 globs: 
-alwaysApply: false
+alwaysApply: true
 ---
-# DALab Project Conventions - Developer Guide
-
+DALab Project Conventions - Developer Guide
 
 Architecture & Project Structure
 - Microservices: Follow established pattern with Controller → Service → Repository layers

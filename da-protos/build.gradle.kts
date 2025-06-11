@@ -68,8 +68,8 @@ protobuf {
             task.builtins {
                 java {
                     // Standard Java generation
-                }
             }
+        }
             
             // Ensure Google well-known types are available
             task.dependsOn("extractIncludeProto")
@@ -112,6 +112,6 @@ tasks.withType<ProcessResources> {
 // Configure compilation order
 tasks.withType<JavaCompile> {
     dependsOn(tasks.named("generateProto"))
-}
+} 
 
  

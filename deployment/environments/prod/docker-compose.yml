@@ -228,7 +228,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
       MANAGEMENT_METRICS_EXPORT_PROMETHEUS_ENABLED: true
     networks:
       - dalab-network
@@ -260,7 +260,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
@@ -286,7 +286,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
@@ -312,7 +312,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
@@ -338,7 +338,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
       OPENAI_API_KEY: ${OPENAI_API_KEY}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL}
     networks:
@@ -366,7 +366,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
@@ -392,7 +392,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
@@ -418,7 +418,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
@@ -444,7 +444,7 @@ services:
       SPRING_REDIS_HOST: redis-master
       SPRING_REDIS_PASSWORD: ${REDIS_PASSWORD}
       SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
-      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/auth/realms/jhipster
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${KEYCLOAK_URL:-http://keycloak:8080}/realms/dalab
     networks:
       - dalab-network
     ports:
