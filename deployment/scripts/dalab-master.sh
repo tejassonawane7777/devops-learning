@@ -23,8 +23,8 @@
 # Build Options:
 #   --skip-tests       Skip running tests
 #   --skip-docker      Skip Docker image building
-#   --parallel         Build services in parallel (default)
-#   --sequential       Build services sequentially
+#   --parallel         Build services in parallel
+#   --sequential       Build services sequentially (default)
 #   --services=LIST    Build specific services only (comma-separated)
 #   --frontend-only    Build only frontend
 #   --backend-only     Build only backend services
@@ -61,7 +61,7 @@ ENVIRONMENT="dev"
 COMMAND=""
 SKIP_TESTS=false
 SKIP_DOCKER=false
-BUILD_PARALLEL=true
+BUILD_PARALLEL=false
 SERVICES_FILTER=""
 FRONTEND_ONLY=false
 BACKEND_ONLY=false
@@ -237,8 +237,8 @@ ENVIRONMENTS:
 BUILD OPTIONS:
     --skip-tests           Skip running tests during build
     --skip-docker          Skip Docker image building
-    --parallel             Build services in parallel (default)
-    --sequential           Build services sequentially
+    --parallel             Build services in parallel
+    --sequential           Build services sequentially (default)
     --services=LIST        Build specific services only (comma-separated)
     --frontend-only        Build only frontend services
     --backend-only         Build only backend services
@@ -468,17 +468,12 @@ build_service() {
         else
             build_cmd="$gradle_cmd build || $gradle_cmd clean build"
         fi
-    elif [[ "$service" == "new-ui" ]]; then
-        # new-ui has npm dependency issues with Gradle node plugin, try simpler approach
-        local gradle_cmd="${PROJECT_ROOT}/gradlew"
-        # Use .bat extension on Windows (MINGW/Git Bash environment)
-        if [[ "$OSTYPE" == "msys" ]] || [[ -n "$WINDIR" ]]; then
-            gradle_cmd="${PROJECT_ROOT}/gradlew.bat"
-        fi
+    elif [[ "$service" == "new-ui/frontend" ]]; then
+        # Frontend service - use npm build
         if [[ "$SKIP_TESTS" == true ]]; then
-            build_cmd="$gradle_cmd build -x syncSubframeComponents -x test || $gradle_cmd compileJava processResources classes jar -x test"
+            build_cmd="npm install && npm run build"
         else
-            build_cmd="$gradle_cmd build -x syncSubframeComponents || $gradle_cmd compileJava processResources classes jar"
+            build_cmd="npm install && npm run build && npm run test:ci"
         fi
     elif [[ -f "package.json" ]]; then
         # Frontend service
@@ -521,31 +516,29 @@ build_service() {
     fi
 
     if [[ "$build_failed" == true ]]; then
-        # Error is logged from the calling function
+        # Build actually failed - log error and return failure
+        error "Build failed for ${service}. Check ${log_file} for details."
         return 1
     fi
     
     # Build succeeded, now run tests if applicable
-        local end_time=$(date +%s)
-        local duration=$((end_time - start_time))
-        
-        if [[ "$SKIP_TESTS" == false ]] && [[ -n "$test_cmd" ]] && [[ ! "$build_cmd" =~ "test" ]]; then
+    local end_time=$(date +%s)
+    local duration=$((end_time - start_time))
+    
+    if [[ "$SKIP_TESTS" == false ]] && [[ -n "$test_cmd" ]] && [[ ! "$build_cmd" =~ "test" ]]; then
         if [[ "$VERBOSE" == true ]]; then
             if ! (set -o pipefail; timeout ${BUILD_TIMEOUT} bash -c "$test_cmd" 2>&1 | tee -a "${log_file}"); then
                 warning "${service} tests failed (build succeeded)"
             fi
         else
             if ! timeout ${BUILD_TIMEOUT} bash -c "$test_cmd" >> "${log_file}" 2>&1; then
-                # The build succeeded and tests passed.
-                # A command is required in a `then` block, a colon is a no-op.
-                :
-            else
                 warning "${service} tests failed (build succeeded)"
             fi
-            fi
         fi
-        
-        return 0
+    fi
+    
+    success "${service} built successfully (duration: ${duration}s)"
+    return 0
 }
 
 build_services_parallel() {
@@ -579,11 +572,26 @@ build_services_parallel() {
             info "(${service_idx}/${total_builds}) Building ${service} (PID: $pid)..."
         done
         
-        # Wait for any job to finish
-        # The '|| true' is critical to prevent 'set -e' from exiting the script
-        # if a build process fails.
-        wait -n -p finished_pid || true
-        local exit_code=$?
+        # Wait for any job to finish - use compatible approach
+        local finished_pid=""
+        local exit_code=0
+        
+        # Check each PID to see if it's finished
+        for pid in "${pids[@]}"; do
+            if ! kill -0 "$pid" 2>/dev/null; then
+                # Process has finished
+                finished_pid=$pid
+                # Get exit code
+                wait "$pid" 2>/dev/null || exit_code=$?
+                break
+            fi
+        done
+        
+        # If no process finished, wait a bit and continue
+        if [[ -z "$finished_pid" ]]; then
+            sleep 1
+            continue
+        fi
         
         # Find which job completed and remove from pids array
         local service=${pid_to_service[$finished_pid]}
@@ -1207,7 +1215,7 @@ show_status() {
     echo
     info "Service URLs (${env^} Environment):"
     if [[ "$env" == "dev" ]]; then
-        cat << EOF
+    cat << EOF
   Frontend UI:        http://localhost:3000
   Discovery:          http://localhost:8081
   Catalog:            http://localhost:8082
@@ -1345,9 +1353,13 @@ main() {
             local services=($(get_build_services))
             info "Building services: ${services[*]}"
             
-            # Build services
+            # Build services with fallback mechanism
             if [[ "$BUILD_PARALLEL" == true ]]; then
-                build_services_parallel "${services[@]}"
+                info "Attempting parallel build..."
+                if ! build_services_parallel "${services[@]}"; then
+                    warning "Parallel build failed, falling back to sequential build..."
+                    build_services_sequential "${services[@]}"
+                fi
             else
                 build_services_sequential "${services[@]}"
             fi

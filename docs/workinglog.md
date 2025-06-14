@@ -1279,3 +1279,44 @@ docker compose -f docker-compose.yml -f docker-compose.microservices.yml config 
 - Verify Kafka health checks pass in all environments
 - Confirm microservices can connect to KRaft-mode Kafka
 - Validate topic auto-creation works properly
+
+## 🚀 **REDIS RESOURCE OPTIMIZATION COMPLETED** - 2025-01-02 23:58:00
+
+### **INFRASTRUCTURE OPTIMIZATION**: 
+- **Resource Reduction**: Removed Redis from dev and test environments to reduce memory usage and complexity
+- **Production Focus**: Redis only available in production environment where caching performance is critical
+- **Consistent Pattern**: Follows same resource optimization as Kafka-UI (production-only deployment)
+- **Memory Savings**: Reduces dev/test memory usage by ~512MB per environment
+
+### **Files Updated**:
+1. **`deployment/environments/test/docker-compose.yml`**
+   - Removed: Redis service configuration and volume
+   - Added: Comment explaining Redis is production-only
+
+2. **`deployment/environments/test/docker-compose.microservices.yml`**
+   - Removed: All Redis environment variables (REDIS_HOST, REDIS_PORT)
+   - Removed: Redis dependencies from all microservices
+   - Updated: All microservices no longer depend on Redis
+
+3. **`deployment/scripts/dalab-master.sh`**
+   - Updated: `get_infrastructure_services()` function to exclude Redis from dev/test
+   - Updated: Service health checks to handle redis-master (prod) vs redis (test)
+   - Updated: Status display to show environment-specific services
+   - Updated: Individual service startup to handle redis-master container name
+
+### **Environment Configuration**:
+- **Development**: PostgreSQL + Kafka + Keycloak (minimal resource usage)
+- **Test**: PostgreSQL + Kafka + Keycloak (isolation testing without Redis overhead)  
+- **Production**: PostgreSQL + Redis Master + Kafka + Kafka UI + Keycloak (full performance stack)
+
+### **Benefits Achieved**:
+- **🚀 Resource Optimization**: 512MB less memory usage per dev/test environment
+- **🚀 Faster Startup**: Fewer services to initialize in dev/test environments
+- **🚀 Simplified Development**: Developers don't need Redis running for basic development
+- **🚀 Production Focus**: Redis caching performance only where it matters (production)
+
+### **Validation Required**:
+- Test dev environment startup: `./deployment/scripts/dalab-master.sh start dev`
+- Test test environment startup: `./deployment/scripts/dalab-master.sh start test`  
+- Verify production Redis Master still works with password authentication
+- Confirm microservices gracefully handle Redis absence in dev/test environments
