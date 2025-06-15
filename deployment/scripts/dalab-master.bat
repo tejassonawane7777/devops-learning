@@ -76,7 +76,7 @@ REM test -> deployment/environments/test
 REM prod -> deployment/environments/prod
 
 REM Infrastructure services startup order
-set INFRASTRUCTURE_SERVICES=postgresql redis zookeeper kafka kafka-init kafka-ui keycloak
+set INFRASTRUCTURE_SERVICES=postgresql kafka keycloak
 
 REM Microservices startup order (with dependencies)
 set MICROSERVICES=da-discovery da-catalog da-policyengine da-reporting da-autolabel da-autoarchival da-autodelete da-autocompliance da-admin-service
@@ -422,6 +422,40 @@ if "%service%"=="keycloak" (
 echo.
 goto :eof
 
+:show_service_urls
+set env=%~1
+
+if "%env%"=="test" (
+    echo   Frontend UI:        http://localhost:3100
+    echo   Discovery:          http://localhost:8181
+    echo   Catalog:            http://localhost:8182
+    echo   Policy Engine:      http://localhost:8183
+    echo   Reporting:          http://localhost:8184
+    echo   AutoLabel:          http://localhost:8185
+    echo   AutoArchival:       http://localhost:8186
+    echo   AutoDelete:         http://localhost:8187
+    echo   AutoCompliance:     http://localhost:8188
+    echo   Admin Service:      http://localhost:8189
+    echo.
+    echo   Kafka UI:           http://localhost:8190
+    echo   Keycloak:           http://localhost:8280
+) else (
+    echo   Frontend UI:        http://localhost:3000
+    echo   Discovery:          http://localhost:8081
+    echo   Catalog:            http://localhost:8082
+    echo   Policy Engine:      http://localhost:8083
+    echo   Reporting:          http://localhost:8084
+    echo   AutoLabel:          http://localhost:8085
+    echo   AutoArchival:       http://localhost:8086
+    echo   AutoDelete:         http://localhost:8087
+    echo   AutoCompliance:     http://localhost:8088
+    echo   Admin Service:      http://localhost:8089
+    echo.
+    echo   Kafka UI:           http://localhost:8090
+    echo   Keycloak:           http://localhost:8180
+)
+goto :eof
+
 :check_prerequisites
 call :log "Checking prerequisites..."
 
@@ -433,7 +467,7 @@ if errorlevel 1 (
 )
 
 REM Check Docker Compose
-docker-compose --version >nul 2>&1
+docker compose version >nul 2>&1
 if errorlevel 1 (
     call :error "Docker Compose is not installed or not in PATH"
     exit /b 1
@@ -675,7 +709,7 @@ if exist ".env.%env%" (
 REM Start infrastructure services in order
 for %%s in (%INFRASTRUCTURE_SERVICES%) do (
     call :log "Starting %%s..."
-    docker-compose %env_file% up -d %%s
+    docker compose -f docker-compose.yml %env_file% up -d %%s
     if errorlevel 1 (
         call :error "Failed to start %%s"
         exit /b 1
@@ -710,13 +744,6 @@ call :log "Starting microservices for environment: %env%"
 
 cd /d "%env_dir%"
 
-REM Check if microservices compose file exists
-set microservices_compose=docker-compose.microservices.yml
-if not exist "%microservices_compose%" (
-    call :warning "Microservices compose file not found, using main compose file"
-    set microservices_compose=docker-compose.yml
-)
-
 REM Load environment variables
 set env_file=
 if exist ".env.%env%" (
@@ -725,11 +752,17 @@ if exist ".env.%env%" (
     set env_file=--env-file env.%env%.example
 )
 
-REM Start microservices
+REM Start microservices using both compose files to ensure infrastructure services are available
 set docker_flags=-d
 if "%DETACHED%"=="false" set docker_flags=
 
-docker-compose -f "%microservices_compose%" %env_file% up %docker_flags%
+REM Check if microservices compose file exists and run both files together
+if exist "docker-compose.microservices.yml" (
+    docker compose -f docker-compose.yml -f docker-compose.microservices.yml %env_file% up %docker_flags%
+) else (
+    docker compose -f docker-compose.yml %env_file% up %docker_flags%
+)
+
 if errorlevel 1 (
     call :error "Failed to start microservices"
     exit /b 1
@@ -836,15 +869,15 @@ call :log "Stopping services for environment: %env%"
 
 cd /d "%env_dir%"
 
-REM Stop microservices first
+REM Stop microservices first (using both compose files if microservices file exists)
 if exist "docker-compose.microservices.yml" (
     call :log "Stopping microservices..."
-    docker-compose -f docker-compose.microservices.yml down
+    docker compose -f docker-compose.yml -f docker-compose.microservices.yml down
 )
 
 REM Stop infrastructure
 call :log "Stopping infrastructure..."
-docker-compose down
+docker compose down
 
 call :success "Services stopped successfully"
 goto :eof
@@ -859,59 +892,31 @@ cd /d "%env_dir%"
 
 echo.
 call :info "Infrastructure Services:"
-docker-compose ps
+docker compose ps
 
 echo.
 if exist "docker-compose.microservices.yml" (
     call :info "Microservices:"
-    docker-compose -f docker-compose.microservices.yml ps
+    docker compose -f docker-compose.yml -f docker-compose.microservices.yml ps
 )
 
 echo.
 call :info "Service URLs:"
-if "%env%"=="test" (
-    echo   Frontend UI:        http://localhost:3100
-    echo   Discovery:          http://localhost:8181
-    echo   Catalog:            http://localhost:8182
-    echo   Policy Engine:      http://localhost:8183
-    echo   Reporting:          http://localhost:8184
-    echo   AutoLabel:          http://localhost:8185
-    echo   AutoArchival:       http://localhost:8186
-    echo   AutoDelete:         http://localhost:8187
-    echo   AutoCompliance:     http://localhost:8188
-    echo   Admin Service:      http://localhost:8189
-    echo.
-    echo   Kafka UI:           http://localhost:8190
-    echo   Keycloak:           http://localhost:8280
-) else (
-echo   Frontend UI:        http://localhost:3000
-    echo   Discovery:          http://localhost:8081
-    echo   Catalog:            http://localhost:8082
-    echo   Policy Engine:      http://localhost:8083
-    echo   Reporting:          http://localhost:8084
-    echo   AutoLabel:          http://localhost:8085
-    echo   AutoArchival:       http://localhost:8086
-    echo   AutoDelete:         http://localhost:8087
-    echo   AutoCompliance:     http://localhost:8088
-    echo   Admin Service:      http://localhost:8089
-echo.
-echo   Kafka UI:           http://localhost:8090
-echo   Keycloak:           http://localhost:8180
-)
+call :show_service_urls "%env%"
 goto :eof
 
 :show_logs
 set env=%~1
 set env_dir=%PROJECT_ROOT%\deployment\environments\%env%
 
-cd /d "%env_dir%"
-
 call :log "Showing logs for environment: %env%"
 
+cd /d "%env_dir%"
+
 if exist "docker-compose.microservices.yml" (
-    docker-compose -f docker-compose.microservices.yml logs -f
+    docker compose -f docker-compose.yml -f docker-compose.microservices.yml logs -f
 ) else (
-    docker-compose logs -f
+    docker compose logs -f
 )
 goto :eof
 
@@ -925,23 +930,20 @@ cd /d "%env_dir%"
 
 REM Stop and remove containers
 if exist "docker-compose.microservices.yml" (
-    docker-compose -f docker-compose.microservices.yml down -v --remove-orphans
+    docker compose -f docker-compose.yml -f docker-compose.microservices.yml down -v --remove-orphans
 )
-docker-compose down -v --remove-orphans
+docker compose down -v --remove-orphans
 
 REM Clean build artifacts
 call :log "Cleaning build artifacts..."
-if exist "%PROJECT_ROOT%\deployment\logs" rmdir /s /q "%PROJECT_ROOT%\deployment\logs"
+cd /d "%PROJECT_ROOT%"
+if exist "build" rmdir /s /q build
+if exist "out" rmdir /s /q out
 
-REM Clean Gradle build directories
+REM Clean service-specific build artifacts
 for %%s in (%ALL_SERVICES%) do (
-    if exist "%PROJECT_ROOT%\%%s\build" rmdir /s /q "%PROJECT_ROOT%\%%s\build"
-)
-
-REM Clean frontend build directories
-for %%s in (%FRONTEND_SERVICES%) do (
-    if exist "%PROJECT_ROOT%\%%s\build" rmdir /s /q "%PROJECT_ROOT%\%%s\build"
-    if exist "%PROJECT_ROOT%\%%s\dist" rmdir /s /q "%PROJECT_ROOT%\%%s\dist"
+    if exist "%%s\build" rmdir /s /q "%%s\build"
+    if exist "%%s\out" rmdir /s /q "%%s\out"
 )
 
 call :success "Environment cleaned successfully"
