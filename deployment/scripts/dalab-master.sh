@@ -214,58 +214,55 @@ handle_existing_container() {
 }
 
 show_help() {
-    cat << EOF
-DALab Master Script - Unified Build & Start
-
-USAGE:
-    $0 COMMAND [ENVIRONMENT] [OPTIONS]
-
-COMMANDS:
-    build       Build services for specified environment
-    start       Start services for specified environment
-    restart     Restart services for specified environment
-    stop        Stop services for specified environment
-    status      Show status of services
-    clean       Clean build artifacts and containers
-    help        Show this help message
-
-ENVIRONMENTS:
-    dev         Development environment (default)
-    test        Test environment
-    prod        Production environment
-
-BUILD OPTIONS:
-    --skip-tests           Skip running tests during build
-    --skip-docker          Skip Docker image building
-    --parallel             Build services in parallel
-    --sequential           Build services sequentially (default)
-    --services=LIST        Build specific services only (comma-separated)
-    --frontend-only        Build only frontend services
-    --backend-only         Build only backend services
-    --verbose              Show verbose build output in real-time
-
-START OPTIONS:
-    --infrastructure-only  Start only infrastructure services
-    --services-only        Start only microservices (requires infra running)
-    --service=NAME         Start a specific service (e.g., keycloak, postgresql)
-    --detached            Run in detached mode (default)
-    --logs                Show logs after startup
-    --health-check        Wait for health checks before proceeding
-    --recreate            Recreate containers even if they already exist
-
-EXAMPLES:
-    $0 build dev --skip-tests
-    $0 build dev --verbose --services=da-catalog
-    $0 start prod --infrastructure-only
-    $0 restart test --health-check --logs
-    $0 build dev --services=da-catalog,da-discovery
-    $0 start dev --frontend-only
-    $0 start dev --service=keycloak
-    $0 start dev --service=postgresql --health-check
-    $0 start dev --recreate                      # Recreate all containers
-    $0 start dev --infrastructure-only --recreate # Recreate only infrastructure
-
-EOF
+    echo "DALab Master Script - Unified Build & Start"
+    echo
+    echo "USAGE:"
+    echo "    $0 COMMAND [ENVIRONMENT] [OPTIONS]"
+    echo
+    echo "COMMANDS:"
+    echo "    build       Build services for specified environment"
+    echo "    start       Start services for specified environment"
+    echo "    restart     Restart services for specified environment"
+    echo "    stop        Stop services for specified environment"
+    echo "    status      Show status of services"
+    echo "    clean       Clean build artifacts and containers"
+    echo "    services    List available services"
+    echo "    help        Show this help message"
+    echo
+    echo "ENVIRONMENTS:"
+    echo "    dev         Development environment (default)"
+    echo "    test        Test environment"
+    echo "    prod        Production environment"
+    echo
+    echo "BUILD OPTIONS:"
+    echo "    --skip-tests           Skip running tests during build"
+    echo "    --skip-docker          Skip Docker image building"
+    echo "    --parallel             Build services in parallel"
+    echo "    --sequential           Build services sequentially (default)"
+    echo "    --services=LIST        Build specific services only (comma-separated)"
+    echo "    --frontend-only        Build only frontend services"
+    echo "    --backend-only         Build only backend services"
+    echo "    --verbose              Show verbose build output"
+    echo
+    echo "START OPTIONS:"
+    echo "    --infrastructure-only  Start only infrastructure services"
+    echo "    --services-only        Start only microservices (requires infra running)"
+    echo "    --service=NAME         Start a specific service (e.g., keycloak, postgresql)"
+    echo "    --detached            Run in detached mode (default)"
+    echo "    --logs                Show logs after startup"
+    echo "    --health-check        Wait for health checks before proceeding"
+    echo "    --recreate            Recreate containers even if they already exist"
+    echo
+    echo "EXAMPLES:"
+    echo "    $0 build dev --skip-tests"
+    echo "    $0 start prod --infrastructure-only"
+    echo "    $0 restart test --health-check --logs"
+    echo "    $0 build dev --services=da-catalog,da-discovery"
+    echo "    $0 start dev --frontend-only"
+    echo "    $0 start dev --service=keycloak"
+    echo "    $0 start dev --service=postgresql --health-check"
+    echo "    $0 services"
+    echo
 }
 
 parse_arguments() {
@@ -380,8 +377,8 @@ check_prerequisites() {
     fi
     
     # Check Docker Compose
-    if ! command -v docker-compose &> /dev/null; then
-        missing_tools+=("docker-compose")
+    if ! docker compose version &> /dev/null; then
+        missing_tools+=("docker compose")
     fi
     
     # Check Java (for backend builds)
@@ -1184,12 +1181,12 @@ stop_services() {
     # Stop microservices first
     if [[ -f "docker-compose.microservices.yml" ]]; then
         log "Stopping microservices..."
-        docker-compose -f docker-compose.microservices.yml down
+        docker compose -f docker-compose.microservices.yml down
     fi
     
     # Stop infrastructure
     log "Stopping infrastructure..."
-    docker-compose down
+    docker compose down
     
     success "Services stopped successfully"
 }
@@ -1204,12 +1201,12 @@ show_status() {
     
     echo
     info "Infrastructure Services:"
-    docker-compose ps
+    docker compose ps
     
     echo
     if [[ -f "docker-compose.microservices.yml" ]]; then
         info "Microservices:"
-        docker-compose -f docker-compose.microservices.yml ps
+        docker compose -f docker-compose.microservices.yml ps
     fi
     
     echo
@@ -1277,9 +1274,9 @@ show_logs() {
     log "Showing logs for environment: $env"
     
     if [[ -f "docker-compose.microservices.yml" ]]; then
-        docker-compose -f docker-compose.microservices.yml logs -f
+        docker compose -f docker-compose.microservices.yml logs -f
     else
-        docker-compose logs -f
+        docker compose logs -f
     fi
 }
 
@@ -1293,9 +1290,9 @@ clean_environment() {
     
     # Stop and remove containers
     if [[ -f "docker-compose.microservices.yml" ]]; then
-        docker-compose -f docker-compose.microservices.yml down -v --remove-orphans
+        docker compose -f docker-compose.microservices.yml down -v --remove-orphans
     fi
-    docker-compose down -v --remove-orphans
+    docker compose down -v --remove-orphans
     
     # Clean build artifacts
     log "Cleaning build artifacts..."
