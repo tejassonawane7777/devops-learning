@@ -1,306 +1,309 @@
-# DALab Deployment Guide
-
-This directory contains all deployment-related configurations, scripts, and documentation for the DALab microservices platform.
-
-## 🚀 Quick Start - Master Scripts
-
-**New Unified Approach**: Use the master scripts for all build and deployment operations across different environments.
-
-### Linux/macOS
-```bash
-# Build all services for development
-./deployment/scripts/dalab-master.sh build dev
-
-# Start infrastructure and all services for development
-./deployment/scripts/dalab-master.sh start dev
-
-# Build and start everything in one go
-./deployment/scripts/dalab-master.sh build dev && ./deployment/scripts/dalab-master.sh start dev
-```
-
-### Windows
-```batch
-REM Build all services for development
-deployment\scripts\dalab-master.bat build dev
-
-REM Start infrastructure and all services for development
-deployment\scripts\dalab-master.bat start dev
-
-REM Build and start everything in one go
-deployment\scripts\dalab-master.bat build dev && deployment\scripts\dalab-master.bat start dev
-```
-
-## 📋 Master Script Commands
-
-### Available Commands
-- `build` - Build services for specified environment
-- `start` - Start services for specified environment
-- `restart` - Restart services for specified environment
-- `stop` - Stop services for specified environment
-- `status` - Show status of services
-- `clean` - Clean build artifacts and containers
-- `help` - Show detailed help
-
-### Environments
-- `dev` - Development environment (default)
-- `test` - Test environment  
-- `prod` - Production environment
-
-### Build Options
-- `--skip-tests` - Skip running tests during build
-- `--skip-docker` - Skip Docker image building
-- `--parallel` - Build services in parallel (default)
-- `--sequential` - Build services sequentially
-- `--services=LIST` - Build specific services only (comma-separated)
-- `--frontend-only` - Build only frontend services
-- `--backend-only` - Build only backend services
-
-### Start Options
-- `--infrastructure-only` - Start only infrastructure services
-- `--services-only` - Start only microservices (requires infra running)
-- `--detached` - Run in detached mode (default)
-- `--logs` - Show logs after startup
-- `--health-check` - Wait for health checks before proceeding
-
-## 📝 Usage Examples
-
-### Development Workflow
-```bash
-# Full development setup
-./dalab-master.sh build dev --skip-docker
-./dalab-master.sh start dev --health-check
-
-# Start only infrastructure (for local service development)
-./dalab-master.sh start dev --infrastructure-only
-
-# Build specific services only
-./dalab-master.sh build dev --services=da-catalog,da-discovery
-
-# Frontend development
-./dalab-master.sh build dev --frontend-only
-./dalab-master.sh start dev --infrastructure-only
-```
-
-### Production Deployment
-```bash
-# Production build with all checks
-./dalab-master.sh build prod
-
-# Production start with health checks and logs
-./dalab-master.sh start prod --health-check --logs
-```
-
-### Maintenance Operations
-```bash
-# Check service status
-./dalab-master.sh status dev
-
-# View logs
-./dalab-master.sh logs dev
-
-# Clean restart
-./dalab-master.sh clean dev
-./dalab-master.sh build dev
-./dalab-master.sh start dev
-```
-
-## 🏗️ Architecture Overview
-
-The DALab platform consists of:
-
-### Infrastructure Services
-- **PostgreSQL** - Primary database (port 5432)
-- **Keycloak** - Authentication and authorization (port 8180)
-- **Kafka** - Event streaming platform (port 9092)
-- **Kafka UI** - Kafka management interface (port 8090)
-- **Redis** - Caching and session storage (port 6379)
-- **Zookeeper** - Kafka coordination (port 2181)
-
-### Microservices
-- **da-discovery** - Asset discovery service (port 8080)
-- **da-catalog** - Data catalog and metadata management (port 8081)
-- **da-policyengine** - Policy management and evaluation (port 8082)
-- **da-reporting** - Reporting and notification service (port 8083)
-- **da-autolabel** - Smart labeling with ML/AI (port 8084)
-- **da-autoarchival** - Automated archival management (port 8085)
-- **da-autodelete** - Secure deletion automation (port 8086)
-- **da-autocompliance** - Compliance monitoring (port 8087)
-- **da-admin-service** - Administration and system management (port 8088)
-
-### Frontend
-- **new-ui** - React-based user interface (port 3000)
-
-## 📂 Directory Structure
-
-```
-deployment/
-├── scripts/
-│   ├── dalab-master.sh              # 🆕 Unified Linux/macOS script
-│   ├── dalab-master.bat             # 🆕 Unified Windows script
-│   ├── diagnose-startup-issues.bat  # Diagnostic utilities
-│   └── (legacy scripts - deprecated)
-├── environments/
-│   ├── dev/                         # Development environment
-│   ├── test/                        # Test environment
-│   └── prod/                        # Production environment
-├── docs/                            # Deployment documentation
-├── logs/                            # Build and runtime logs
-└── README.md                        # This file
-```
-
-## 🔧 Environment Configuration
-
-Each environment directory contains:
-- `docker-compose.yml` - Infrastructure services
-- `docker-compose.microservices.yml` - Microservices
-- `env.{environment}.example` - Environment variables template
-- `.env.{environment}` - Actual environment variables (create from example)
-
-### Setting Up Environment Variables
-
-1. Copy the example file:
-   ```bash
-   cd deployment/environments/dev
-   cp env.dev.example .env.dev
-   ```
-
-2. Edit `.env.dev` with your specific configurations:
-   ```bash
-   # Database configuration
-   POSTGRES_PASSWORD=your_secure_password
-   
-   # Keycloak configuration
-   KEYCLOAK_ADMIN_PASSWORD=your_admin_password
-   
-   # Social login (optional)
-   GOOGLE_CLIENT_ID=your_google_client_id
-   GOOGLE_CLIENT_SECRET=your_google_client_secret
-   ```
-
-## 🚨 Prerequisites
-
-### Required Software
-- **Docker** (v20.10+) and **Docker Compose** (v2.0+)
-- **Java 21** (for backend services)
-- **Node.js 18+** (for frontend)
-- **Git** (for source code management)
-
-### System Requirements
-- **RAM**: Minimum 8GB, Recommended 16GB
-- **Storage**: 10GB free space
-- **CPU**: 4+ cores recommended
-- **Network**: Internet access for downloading dependencies
-
-### Platform-Specific Requirements
-
-**Windows:**
-- WSL2 enabled (recommended for better Docker performance)
-- Windows Terminal or PowerShell 5.1+
-
-**macOS:**
-- Homebrew (for dependency management)
-- Xcode Command Line Tools
-
-**Linux:**
-- Docker installed via package manager
-- User added to docker group
-
-## 📊 Service Health Monitoring
-
-The master scripts include built-in health checks for all services:
-
-### Infrastructure Health
-- PostgreSQL: Database connectivity
-- Kafka: Topic listing capability  
-- Keycloak: Admin API responsiveness
-- Redis: Connection testing
-
-### Microservice Health
-All microservices expose Spring Boot Actuator health endpoints at:
-`http://localhost:{port}/actuator/health`
-
-### Health Check Timeouts
-- Infrastructure services: 30-60 seconds
-- Microservices: 30 seconds per service
-- Overall startup: ~5-10 minutes for full stack
-
-## 🐛 Troubleshooting
-
-### Common Issues
-
-**Docker not running:**
-```bash
-# Check Docker status
-docker info
-
-# Start Docker (Linux)
-sudo systemctl start docker
-
-# Start Docker Desktop (Windows/macOS)
-```
-
-**Port conflicts:**
-```bash
-# Check what's using a port
-netstat -tulpn | grep :8080  # Linux
-netstat -an | findstr :8080  # Windows
-
-# Kill process using port
-sudo kill -9 $(lsof -t -i:8080)  # Linux/macOS
-```
-
-**Memory issues:**
-- Increase Docker memory allocation to 8GB+
-- Close other applications
-- Use `--sequential` build option to reduce parallel load
-
-**Build failures:**
-```bash
-# Clean everything and rebuild
-./dalab-master.sh clean dev
-./dalab-master.sh build dev --sequential
-```
-
-### Log Locations
-- Build logs: `deployment/logs/build/`
-- Docker logs: `deployment/logs/docker/`
-- Runtime logs: Use `./dalab-master.sh logs dev`
-
-### Diagnostic Tools
-```bash
-# Run comprehensive diagnostics
-./deployment/scripts/diagnose-startup-issues.bat  # Windows
-```
-
-## 🔄 Migration from Legacy Scripts
-
-### Deprecated Scripts (still available but not recommended)
-- `build-all.sh` / `build-all.bat` → Use `dalab-master.sh build`
-- `start-all-unified.bat` → Use `dalab-master.bat start`
-- `build-docker-images.sh` → Use `dalab-master.sh build`
-- `start-microservices.sh` → Use `dalab-master.sh start --services-only`
-
-### Migration Steps
-1. Replace old script calls with master script commands
-2. Update CI/CD pipelines to use new scripts
-3. Update documentation to reference master scripts
-4. Test new scripts in development environment
-
-## 📚 Additional Documentation
-
-- [Startup Issues Resolution](docs/microservice-startup-fixes-summary.md)
-- [Social Login Setup](docs/social-login-setup.md)
-- [Environment Configuration](environments/dev/README.md)
-- [Working Log](../docs/workinglog.md)
-
-## 🤝 Support
-
-For issues and questions:
-1. Check the troubleshooting section above
-2. Review logs in `deployment/logs/`
-3. Run diagnostic scripts for detailed analysis
-4. Consult the working log for recent changes
+# DALab Deployment Module
+
+**Status**: Production Ready with Complete CI/CD Pipeline  
+**Last Updated**: January 27, 2025
+
+## 📋 **Table of Contents**
+
+1. [🎯 Overview](#-overview)
+2. [🏗️ Architecture](#️-architecture)
+3. [📁 Directory Structure](#-directory-structure)
+4. [🚀 Quick Start](#-quick-start)
+5. [🔧 Environment Management](#-environment-management)
+6. [📊 Monitoring & Observability](#-monitoring--observability)
+7. [🔄 CI/CD Pipeline](#-cicd-pipeline)
+8. [📚 Documentation](#-documentation)
+9. [🔍 Troubleshooting](#-troubleshooting)
 
 ---
 
-**Note**: The master scripts (`dalab-master.sh` and `dalab-master.bat`) are the recommended approach for all deployment operations. Legacy scripts are maintained for compatibility but should be migrated to the new unified approach. 
+## 🎯 **Overview**
+
+The DALab deployment module provides comprehensive infrastructure management for the complete microservices ecosystem. This includes:
+
+- **Multi-Environment Support**: Development, testing, and production configurations
+- **Complete Infrastructure**: PostgreSQL, Keycloak, Kafka, Redis, monitoring stack
+- **CI/CD Pipeline**: Hugging Face Spaces-based zero-cost automation
+- **Production Monitoring**: Prometheus, Grafana, Alertmanager with comprehensive dashboards
+- **Security**: JWT + RBAC, social login, SSL/TLS configuration
+
+## 🏗️ **Architecture**
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│                    DALab Deployment Module                  │
+├─────────────────────────────────────────────────────────────┤
+│  Environments  │  Platform  │  Scripts  │  CI/CD  │  Docs  │
+│                │            │           │         │        │
+│ • dev/         │ • nginx/   │ • build/  │ • hf-   │ • api/ │
+│ • test/        │ • keycloak/│ • deploy/ │   spaces│ • user │
+│ • prod/        │ • database/│ • monitor/│         │   guides│
+│                │ • monitoring│           │         │        │
+└─────────────────────────────────────────────────────────────┘
+```
+
+## 📁 **Directory Structure**
+
+```
+deployment/
+├── environments/                    # Environment-specific configurations
+│   ├── dev/                        # Development environment
+│   │   ├── docker-compose.yml      # Development services
+│   │   ├── docker-compose.microservices.yml  # Microservices
+│   │   ├── .env.example            # Environment variables template
+│   │   └── README.md               # Development setup guide
+│   ├── test/                       # Testing environment
+│   │   ├── docker-compose.yml      # Test services with isolation
+│   │   ├── docker-compose.microservices.yml  # Test microservices
+│   │   └── start-test.sh           # Test environment management
+│   └── prod/                       # Production environment
+│       ├── docker-compose.yml      # Production services with HA
+│       ├── .env.example            # Production environment variables
+│       └── start-prod.sh           # Production deployment
+├── platform/                       # Infrastructure components
+│   ├── nginx/                      # Load balancer and API gateway
+│   │   ├── nginx.conf              # Production nginx configuration
+│   │   └── ssl/                    # SSL certificates
+│   ├── keycloak/                   # Identity and access management
+│   │   ├── realm-config/           # Realm configurations
+│   │   ├── keycloak-health-check.sh
+│   │   └── env.social-login.example
+│   ├── database/                   # Database configurations
+│   │   ├── init-scripts/           # Database initialization
+│   │   │   ├── 00-create-multiple-databases.sh
+│   │   │   ├── 01-init-extensions.sql
+│   │   │   ├── 01-create-schemas-and-users.sql
+│   │   │   ├── 02-create-common-schema.sql
+│   │   │   └── 03-insert-test-data.sql
+│   │   └── docker-compose-database.yml
+│   ├── prometheus/                 # Monitoring configuration
+│   │   ├── prometheus.yml          # Main Prometheus config
+│   │   ├── alerts.yml              # Alert rules
+│   │   └── recording_rules.yml     # Performance optimization
+│   ├── alertmanager/               # Alert management
+│   │   └── alertmanager.yml        # Alert routing configuration
+│   └── grafana/                    # Dashboard configuration
+│       └── provisioning/
+│           ├── dashboards/         # Dashboard definitions
+│           │   ├── dalab-overview.json
+│           │   └── dalab-business-metrics.json
+│           └── datasources/        # Data source configuration
+│               └── prometheus.yml
+├── hf-spaces/                      # CI/CD Pipeline Infrastructure
+│   ├── dalab-build-pipeline/       # Build management Space
+│   │   ├── app.py                  # Streamlit build dashboard
+│   │   └── requirements.txt        # Python dependencies
+│   ├── dalab-test-runner/          # Test execution Space
+│   │   ├── app.py                  # Streamlit test dashboard
+│   │   └── requirements.txt        # Python dependencies
+│   ├── dalab-deployment-manager/   # Deployment management Space
+│   │   ├── app.py                  # Streamlit deployment dashboard
+│   │   └── requirements.txt        # Python dependencies
+│   └── README.md                   # CI/CD setup guide
+├── scripts/                        # Build and deployment scripts
+│   ├── dalab-master.sh             # Linux/macOS master script
+│   ├── dalab-master.bat            # Windows master script
+│   ├── build-all.sh                # Cross-platform build script
+│   ├── build-all.bat               # Windows build script
+│   └── README.md                   # Scripts documentation
+├── docs/                           # Deployment documentation
+│   ├── port-configuration.md       # Port allocation guide
+│   ├── docker-microservices.md     # Microservices Docker guide
+│   ├── infrastructure-setup.md     # Infrastructure setup guide
+│   ├── monitoring-setup.md         # Monitoring configuration
+│   ├── kafka-consolidation-summary.md  # Kafka optimization
+│   ├── port-fixes-summary.md       # Port configuration fixes
+│   └── deployment-structure.md     # This documentation
+├── gradle/                         # Deployment-specific Gradle wrapper
+│   └── wrapper/
+└── README.md                       # This file
+```
+
+## 🚀 **Quick Start**
+
+### **Development Environment**
+```bash
+# Navigate to deployment directory
+cd deployment
+
+# Start development environment
+./scripts/dalab-master.sh start dev
+
+# Or use environment-specific script
+cd environments/dev
+./start-dev.sh
+```
+
+### **Production Environment**
+```bash
+# Navigate to deployment directory
+cd deployment
+
+# Start production environment
+./scripts/dalab-master.sh start prod
+
+# Or use environment-specific script
+cd environments/prod
+./start-prod.sh
+```
+
+### **Build All Services**
+```bash
+# Build all microservices
+./scripts/dalab-master.sh build
+
+# Or use dedicated build script
+./scripts/build-all.sh
+```
+
+## 🔧 **Environment Management**
+
+### **Development Environment**
+- **Purpose**: Local development with hot reload and debugging
+- **Services**: All 9 microservices + infrastructure (PostgreSQL, Keycloak, Kafka)
+- **Ports**: 8081-8089 for microservices, 8180 for Keycloak
+- **Features**: Debug mode, development tools, parallel startup
+
+### **Test Environment**
+- **Purpose**: Automated testing and validation
+- **Services**: Isolated test instances with separate ports
+- **Ports**: 8181-8188 for microservices (offset by 100)
+- **Features**: Test data, mock external services, automated testing
+
+### **Production Environment**
+- **Purpose**: High-availability production deployment
+- **Services**: Full production stack with monitoring and security
+- **Features**: SSL/TLS, load balancing, monitoring, alerting
+- **Monitoring**: Prometheus, Grafana, Alertmanager, Node Exporter
+
+## 📊 **Monitoring & Observability**
+
+### **Monitoring Stack**
+- **Prometheus**: Metrics collection and storage
+- **Grafana**: Visualization and dashboards
+- **Alertmanager**: Alert routing and notification
+- **Node Exporter**: System-level metrics
+
+### **Available Dashboards**
+1. **DALab System Overview**: System health, resource usage, performance metrics
+2. **DALab Business Metrics**: Governance score, compliance violations, cost analysis
+
+### **Access Points**
+- **Grafana**: http://localhost:3001 (admin/admin)
+- **Prometheus**: http://localhost:9090
+- **Alertmanager**: http://localhost:9093
+
+## 🔄 **CI/CD Pipeline**
+
+### **Hugging Face Spaces Architecture**
+The DALab CI/CD pipeline uses Hugging Face Spaces for zero-cost automation:
+
+1. **Build Pipeline Space** (`hf-spaces/dalab-build-pipeline/`)
+   - Streamlit dashboard for build management
+   - Real-time build status for all 9 microservices
+   - GitHub integration with automatic build triggers
+
+2. **Test Runner Space** (`hf-spaces/dalab-test-runner/`)
+   - Comprehensive test execution dashboard
+   - Test coverage analysis with visual charts
+   - Integration with TestContainers for database/Kafka testing
+
+3. **Deployment Manager Space** (`hf-spaces/dalab-deployment-manager/`)
+   - Environment health status for dev/test environments
+   - Deployment history with success rates and analytics
+   - Health check automation and validation
+
+### **Benefits**
+- **Zero Infrastructure Cost**: Free CPU Basic tier (2 vCPU, 16GB RAM per Space)
+- **No Maintenance**: Hugging Face handles all infrastructure
+- **ML/AI Focus**: Perfect for AI-powered DALab services
+- **Enterprise Features**: Real-time monitoring, analytics, automation
+
+### **GitHub Actions Integration**
+- Multi-stage CI/CD pipeline (build → test → deploy)
+- Parallel microservice builds with matrix strategy
+- Integration testing with TestContainers
+- Environment-specific deployments (dev/test)
+
+## 📚 **Documentation**
+
+### **Core Documentation**
+- **[Port Configuration Guide](docs/port-configuration.md)**: Detailed port allocation
+- **[Docker Microservices Guide](docs/docker-microservices.md)**: Container configuration
+- **[Infrastructure Setup Guide](docs/infrastructure-setup.md)**: Complete setup instructions
+- **[Monitoring Setup Guide](docs/monitoring-setup.md)**: Monitoring configuration
+
+### **Environment-Specific Guides**
+- **[Development Environment](environments/dev/README.md)**: Development setup
+- **[Production Environment](environments/prod/README.md)**: Production deployment
+
+### **CI/CD Documentation**
+- **[Hugging Face Spaces Setup](hf-spaces/README.md)**: CI/CD pipeline configuration
+
+## 🔍 **Troubleshooting**
+
+### **Common Issues**
+
+1. **Port Conflicts**
+   ```bash
+   # Check for running services
+   docker ps
+   
+   # Stop conflicting services
+   docker stop <container-name>
+   ```
+
+2. **Build Failures**
+   ```bash
+   # Clean and rebuild
+   ./gradlew clean build
+   
+   # Check Java version
+   java -version
+   ```
+
+3. **Service Startup Issues**
+   ```bash
+   # Check service logs
+   docker logs <service-name>
+   
+   # Check service health
+   curl http://localhost:8080/actuator/health
+   ```
+
+### **Health Checks**
+
+All services include health check endpoints:
+```bash
+# Microservice health
+curl http://localhost:8081/actuator/health  # da-discovery
+curl http://localhost:8082/actuator/health  # da-catalog
+# ... etc for all services
+
+# Infrastructure health
+curl http://localhost:8180/health/ready     # Keycloak
+curl http://localhost:9090/-/healthy        # Prometheus
+curl http://localhost:3001/api/health       # Grafana
+```
+
+### **Performance Optimization**
+
+1. **Resource Limits**: Configure appropriate CPU and memory limits
+2. **Connection Pooling**: Optimize database connection pool sizes
+3. **Caching**: Enable Redis caching for frequent operations
+4. **Monitoring**: Use Prometheus metrics for performance tuning
+
+---
+
+## 🎯 **Next Steps**
+
+1. **Testing & Quality Assurance**: Implement comprehensive test suite
+2. **Documentation & Polish**: Complete API documentation and user guides
+3. **Production Deployment**: Set up production environment with monitoring
+4. **Kubernetes Support**: Add Kubernetes deployment configurations
+
+---
+
+**Last Updated**: January 27, 2025  
+**Version**: 2.0 - Complete CI/CD Pipeline Implementation  
+**Author**: DALab Development Team 

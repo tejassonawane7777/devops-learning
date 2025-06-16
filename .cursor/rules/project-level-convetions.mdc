@@ -37,9 +37,10 @@ Database & Infrastructure
 File Organization & Scripts
 - Documentation: Update docs in `docs/` directory for any architectural changes
 - Scripts: All build/run/utility scripts go in `deployment/scripts/` directory
-- Working Log: Maintain running log of tasks at `docs/workinglog.md` with timestamps
-- TODO Management: Update `docs/TODO.md` for future tasks with timestamps
-- Task Planning: Use `docs/tasks.md` to plan and track task completion
+- Working Log: Maintain running log of tasks at `docs/workinglog.md` with timestamps. Add new content on top. i.e older timestamped data comes later.
+- TODO Management: Update `docs/TODO.md` for future tasks with timestamps.Add new content on top. i.e older timestamped data comes later.
+- Task Planning: Use `docs/tasks.md` to plan and track task completion. Add new content on top. i.e older timestamped data comes later.
+- Pending work: Use `docs/pending-work.md` to add pending work which needs to completed in future.Add timestamp as well. Add new content on top. i.e older timestamped data comes later.
 
 Security & Authentication
 - Keycloak Integration: Use port `8180` with realm `dalab` for all services

@@ -1,0 +1,196 @@
+name: DALab CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main, develop ]
+
+env:
+  HF_SPACE_BUILD: ${{ secrets.HF_SPACE_BUILD_URL }}
+  HF_SPACE_TEST: ${{ secrets.HF_SPACE_TEST_URL }}
+  HF_SPACE_DEPLOY: ${{ secrets.HF_SPACE_DEPLOY_URL }}
+  HF_TOKEN: ${{ secrets.HF_TOKEN }}
+
+jobs:
+  # Job 1: Build and Test All Microservices
+  build-and-test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [da-discovery, da-catalog, da-policyengine, da-reporting, da-autolabel, da-autoarchival, da-autodelete, da-autocompliance, da-admin-service]
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Set up Java 21
+      uses: actions/setup-java@v4
+      with:
+        java-version: '21'
+        distribution: 'temurin'
+        
+    - name: Cache Gradle packages
+      uses: actions/cache@v3
+      with:
+        path: |
+          ~/.gradle/caches
+          ~/.gradle/wrapper
+        key: ${{ runner.os }}-gradle-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties') }}
+        restore-keys: |
+          ${{ runner.os }}-gradle-
+          
+    - name: Build microservice
+      run: |
+        echo "Building ${{ matrix.service }}..."
+        ./gradlew :${{ matrix.service }}:build -x test
+        
+    - name: Run unit tests
+      run: |
+        echo "Running tests for ${{ matrix.service }}..."
+        ./gradlew :${{ matrix.service }}:test
+        
+    - name: Build Docker image
+      run: |
+        echo "Building Docker image for ${{ matrix.service }}..."
+        docker build -f ${{ matrix.service }}/src/main/docker/Dockerfile -t dalab/${{ matrix.service }}:latest ${{ matrix.service }}/
+        
+    - name: Upload build artifacts
+      uses: actions/upload-artifact@v3
+      with:
+        name: ${{ matrix.service }}-jar
+        path: ${{ matrix.service }}/build/libs/*.jar
+        
+  # Job 2: Integration Testing
+  integration-test:
+    runs-on: ubuntu-latest
+    needs: build-and-test
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Download all artifacts
+      uses: actions/download-artifact@v3
+      
+    - name: Start test infrastructure
+      run: |
+        cd deployment/environments/test
+        docker compose up -d postgresql kafka keycloak
+        
+    - name: Wait for infrastructure
+      run: |
+        echo "Waiting for infrastructure to be ready..."
+        sleep 30
+        
+    - name: Run integration tests
+      run: |
+        echo "Running integration tests..."
+        ./gradlew integrationTest
+        
+    - name: Upload test results
+      uses: actions/upload-artifact@v3
+      with:
+        name: test-results
+        path: build/test-results/
+        
+  # Job 3: Deploy to Test Environment
+  deploy-test:
+    runs-on: ubuntu-latest
+    needs: [build-and-test, integration-test]
+    if: github.ref == 'refs/heads/develop'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Download all artifacts
+      uses: actions/download-artifact@v3
+      
+    - name: Deploy to test environment
+      run: |
+        echo "Deploying to test environment..."
+        cd deployment/environments/test
+        docker compose up -d
+        
+    - name: Health check
+      run: |
+        echo "Performing health checks..."
+        sleep 60
+        curl -f http://localhost:8180/actuator/health || exit 1
+        
+    - name: Notify Hugging Face Space
+      run: |
+        curl -X POST "$HF_SPACE_DEPLOY/api/deploy-status" \
+          -H "Authorization: Bearer $HF_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"status": "success", "environment": "test", "commit": "${{ github.sha }}"}'
+          
+  # Job 4: Deploy to Development Environment
+  deploy-dev:
+    runs-on: ubuntu-latest
+    needs: [build-and-test, integration-test]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Download all artifacts
+      uses: actions/download-artifact@v3
+      
+    - name: Deploy to development environment
+      run: |
+        echo "Deploying to development environment..."
+        cd deployment/environments/dev
+        docker compose up -d
+        
+    - name: Health check
+      run: |
+        echo "Performing health checks..."
+        sleep 60
+        curl -f http://localhost:8080/actuator/health || exit 1
+        
+    - name: Notify Hugging Face Space
+      run: |
+        curl -X POST "$HF_SPACE_DEPLOY/api/deploy-status" \
+          -H "Authorization: Bearer $HF_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"status": "success", "environment": "dev", "commit": "${{ github.sha }}"}'
+
+  # Job 5: Performance Testing
+  performance-test:
+    runs-on: ubuntu-latest
+    needs: [build-and-test]
+    if: github.ref == 'refs/heads/main'
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v4
+      
+    - name: Start test environment
+      run: |
+        cd deployment/environments/test
+        docker compose up -d
+        
+    - name: Wait for services
+      run: sleep 120
+      
+    - name: Run performance tests
+      run: |
+        echo "Running performance tests..."
+        # Using k6 for load testing
+        k6 run scripts/performance/load-test.js
+        
+    - name: Upload performance results
+      uses: actions/upload-artifact@v3
+      with:
+        name: performance-results
+        path: performance-results/
+        
+    - name: Notify Hugging Face Space
+      run: |
+        curl -X POST "$HF_SPACE_TEST/api/performance-results" \
+          -H "Authorization: Bearer $HF_TOKEN" \
+          -H "Content-Type: application/json" \
+          -d '{"status": "completed", "commit": "${{ github.sha }}"}' 
