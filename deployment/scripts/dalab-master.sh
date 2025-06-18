@@ -696,6 +696,22 @@ build_docker_images() {
         local service_name="${service//\//-}"
         local image_tag="dalab/${service_name}:latest"
         local log_file="${build_log_dir}/${service_name}-docker.log"
+
+        # --- ADDED: Ensure JAR exists for backend services ---
+        # Only for backend (Java) services
+        if [[ -f "${PROJECT_ROOT}/${service}/build.gradle.kts" || -f "${PROJECT_ROOT}/${service}/build.gradle" ]]; then
+            local jar_name="${service}.jar"
+            local jar_path="${PROJECT_ROOT}/${service}/build/libs/${jar_name}"
+            if [[ ! -f "$jar_path" ]]; then
+                info "JAR not found for ${service}, running Gradle bootJar..."
+                local gradle_cmd="${PROJECT_ROOT}/gradlew"
+                if [[ "$OSTYPE" == "msys" ]] || [[ -n "$WINDIR" ]]; then
+                    gradle_cmd="${PROJECT_ROOT}/gradlew.bat"
+                fi
+                (cd "${PROJECT_ROOT}/${service}" && "$gradle_cmd" bootJar)
+            fi
+        fi
+        # --- END ADDED ---
         
         log "Building Docker image for ${service}..."
         
@@ -713,6 +729,39 @@ build_docker_images() {
     else
         error "Docker image builds failed for: ${failed_builds[*]}"
         return 1
+    fi
+}
+
+# ==================== DATABASE ENSURE FUNCTION ====================
+
+ensure_service_database() {
+    local service="$1"
+    local db_name user_name user_pass schema_name
+
+    case "$service" in
+        da-autodelete)
+            db_name="da_autodelete"
+            user_name="da_autodelete_user"
+            user_pass="da_autodelete_pass"
+            schema_name="dalab_autodelete"
+            ;;
+        # Add more cases for other services as needed
+        *)
+            return
+            ;;
+    esac
+
+    # Check if database exists
+    if ! docker exec dalab-postgresql psql -U dalab -tAc "SELECT 1 FROM pg_database WHERE datname='$db_name';" | grep -q 1; then
+        info "Creating database $db_name for $service..."
+        docker exec dalab-postgresql psql -U dalab -c "CREATE DATABASE $db_name;"
+        docker exec dalab-postgresql psql -U dalab -d $db_name -c "CREATE USER $user_name WITH PASSWORD '$user_pass';"
+        docker exec dalab-postgresql psql -U dalab -d $db_name -c "CREATE SCHEMA IF NOT EXISTS $schema_name;"
+        docker exec dalab-postgresql psql -U dalab -d $db_name -c "GRANT ALL PRIVILEGES ON DATABASE $db_name TO $user_name;"
+        docker exec dalab-postgresql psql -U dalab -d $db_name -c "GRANT ALL ON SCHEMA $schema_name TO $user_name;"
+        success "Database $db_name and user $user_name created for $service."
+    else
+        info "Database $db_name already exists for $service."
     fi
 }
 
@@ -834,7 +883,61 @@ start_single_service() {
         info "Available microservices: ${MICROSERVICES[*]}"
         return 1
     fi
-    
+
+    # For microservices, ensure required infrastructure is running
+    if [[ "$found_in_microservices" == true ]]; then
+        info "Checking required infrastructure for microservice: $service"
+        
+        # Check if PostgreSQL is running
+        if ! docker ps --format "table {{.Names}}" | grep -q "postgresql"; then
+            warning "PostgreSQL is not running. Starting PostgreSQL..."
+            if ! docker compose -f docker-compose.yml $env_file up -d postgresql; then
+                error "Failed to start PostgreSQL"
+                return 1
+            fi
+            log "Waiting for PostgreSQL to be ready..."
+            sleep 10
+            if [[ "$HEALTH_CHECK" == true ]]; then
+                wait_for_postgresql_health
+            fi
+        fi
+        
+        # Check if Kafka is running
+        if ! docker ps --format "table {{.Names}}" | grep -q "kafka"; then
+            warning "Kafka is not running. Starting Kafka..."
+            if ! docker compose -f docker-compose.yml $env_file up -d kafka; then
+                error "Failed to start Kafka"
+                return 1
+            fi
+            log "Waiting for Kafka to be ready..."
+            sleep 15
+            if [[ "$HEALTH_CHECK" == true ]]; then
+                wait_for_kafka_health
+            fi
+        fi
+        
+        # Check if Keycloak is running
+        if ! docker ps --format "table {{.Names}}" | grep -q "keycloak"; then
+            warning "Keycloak is not running. Starting Keycloak..."
+            if ! docker compose -f docker-compose.yml $env_file up -d keycloak; then
+                error "Failed to start Keycloak"
+                return 1
+            fi
+            log "Waiting for Keycloak to be ready..."
+            sleep 20
+            if [[ "$HEALTH_CHECK" == true ]]; then
+                wait_for_keycloak_health
+            fi
+        fi
+        
+        success "Required infrastructure is running"
+        
+        # Now ensure database for da-autodelete (after infrastructure is running)
+        if [[ "$service" == "da-autodelete" ]]; then
+            ensure_service_database "$service"
+        fi
+    fi
+
     # Start the service
     if [[ "$found_in_infrastructure" == true ]]; then
         info "Starting infrastructure service: $service"

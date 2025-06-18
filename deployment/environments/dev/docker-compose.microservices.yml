@@ -277,7 +277,7 @@ services:
 
 networks:
   dalab-network:
-    external: true
+    driver: bridge
 
 # This file is designed to be used with docker-compose.yml for infrastructure
 # Usage: docker compose -f docker-compose.yml -f docker-compose.microservices.yml up -d
