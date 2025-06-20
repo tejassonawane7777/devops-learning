@@ -170,6 +170,29 @@ debug() {
 
 # ==================== UTILITY FUNCTIONS ====================
 
+ensure_microservice_database() {
+    local service="$1"
+    
+    # Check if the single database creation script exists
+    local script_path="${PROJECT_ROOT}/deployment/platform/database/init-scripts/01-create-single-database.sh"
+    
+    if [[ ! -f "$script_path" ]]; then
+        warning "Single database creation script not found at $script_path"
+        return 1
+    fi
+    
+    # Make script executable
+    chmod +x "$script_path" 2>/dev/null || true
+    
+    # Execute the script inside the PostgreSQL container
+    if docker exec dalab-postgresql bash -c "cd /docker-entrypoint-initdb.d && ./01-create-single-database.sh $service"; then
+        success "Database creation completed for $service"
+    else
+        error "Failed to create database for $service"
+        return 1
+    fi
+}
+
 handle_existing_container() {
     local service="$1"
     local compose_files="$2"
@@ -732,39 +755,6 @@ build_docker_images() {
     fi
 }
 
-# ==================== DATABASE ENSURE FUNCTION ====================
-
-ensure_service_database() {
-    local service="$1"
-    local db_name user_name user_pass schema_name
-
-    case "$service" in
-        da-autodelete)
-            db_name="da_autodelete"
-            user_name="da_autodelete_user"
-            user_pass="da_autodelete_pass"
-            schema_name="dalab_autodelete"
-            ;;
-        # Add more cases for other services as needed
-        *)
-            return
-            ;;
-    esac
-
-    # Check if database exists
-    if ! docker exec dalab-postgresql psql -U dalab -tAc "SELECT 1 FROM pg_database WHERE datname='$db_name';" | grep -q 1; then
-        info "Creating database $db_name for $service..."
-        docker exec dalab-postgresql psql -U dalab -c "CREATE DATABASE $db_name;"
-        docker exec dalab-postgresql psql -U dalab -d $db_name -c "CREATE USER $user_name WITH PASSWORD '$user_pass';"
-        docker exec dalab-postgresql psql -U dalab -d $db_name -c "CREATE SCHEMA IF NOT EXISTS $schema_name;"
-        docker exec dalab-postgresql psql -U dalab -d $db_name -c "GRANT ALL PRIVILEGES ON DATABASE $db_name TO $user_name;"
-        docker exec dalab-postgresql psql -U dalab -d $db_name -c "GRANT ALL ON SCHEMA $schema_name TO $user_name;"
-        success "Database $db_name and user $user_name created for $service."
-    else
-        info "Database $db_name already exists for $service."
-    fi
-}
-
 # ==================== START/STOP FUNCTIONS ====================
 
 start_infrastructure() {
@@ -932,10 +922,8 @@ start_single_service() {
         
         success "Required infrastructure is running"
         
-        # Now ensure database for da-autodelete (after infrastructure is running)
-        if [[ "$service" == "da-autodelete" ]]; then
-            ensure_service_database "$service"
-        fi
+        # Ensure the microservice's database exists
+        ensure_microservice_database "$service"
     fi
 
     # Start the service
