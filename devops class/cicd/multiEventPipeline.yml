@@ -1,0 +1,25 @@
+name:"multi event pipeline /workflow"
+on:
+  push:
+    branches:
+      -master
+      -test
+  
+  pull_request:
+    branches:
+      -master
+    
+jobs:
+  on-push:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      -name: running on master or test push
+      -run: echo "This job runs on push to master or test branch"
+
+  on-pull-request:
+    if: github.event_name == pull_request
+    runs-on:ubunti-latest
+    steps:
+      -name: runninh on pull pull_request to master
+      -run: echo "This job runs on pull request to master branch"
